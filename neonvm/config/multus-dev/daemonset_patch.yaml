@@ -25,7 +25,7 @@ spec:
                     - linux
       initContainers:
         - name: install-multus-binary
-          image: docker.io/bitnami/multus-cni:3.9.3
+          image: docker.io/bitnamilegacy/multus-cni:3.9.3
           command:
             - "cp"
             - "/usr/src/multus-cni/bin/multus"
@@ -43,7 +43,7 @@ spec:
               mountPath: /host/opt/cni/bin
               mountPropagation: Bidirectional
         - name: generate-kubeconfig
-          image: docker.io/bitnami/multus-cni:3.9.3
+          image: docker.io/bitnamilegacy/multus-cni:3.9.3
           command:
             - "/usr/src/multus-cni/bin/generate-kubeconfig"
           args:

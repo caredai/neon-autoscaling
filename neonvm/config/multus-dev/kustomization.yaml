@@ -6,7 +6,7 @@ bases:
 
 images:
 - name: multus-cni
-  newName: docker.io/bitnami/multus-cni
+  newName: docker.io/bitnamilegacy/multus-cni
   newTag: 3.9.3
 
 patchesStrategicMerge:
