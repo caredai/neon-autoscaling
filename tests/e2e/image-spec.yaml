@@ -80,6 +80,9 @@ build: |
   # requires cgroup v2, so we'll build cgroup-tools ourselves.
   FROM debian:bullseye-slim@sha256:33b7c2e071c29e618182ec872c471f39d2dde3d8904d95f5b7a61acf3a592e7b AS libcgroup-builder
   ENV LIBCGROUP_VERSION v2.0.3
+  # [pigeon] Debian 11 LTS ended on 2026-08-31 and its packages moved to
+  # archive.debian.org; deb.debian.org still serves the index but 404s the files.
+  RUN sed -i 's|http://deb.debian.org|http://archive.debian.org|g' /etc/apt/sources.list
 
   RUN set -exu \
       && apt update \
@@ -111,6 +114,9 @@ build: |
   # Build pgbouncer
   #
   FROM debian:bullseye-slim@sha256:33b7c2e071c29e618182ec872c471f39d2dde3d8904d95f5b7a61acf3a592e7b AS pgbouncer
+  # [pigeon] Debian 11 LTS ended on 2026-08-31 and its packages moved to
+  # archive.debian.org; deb.debian.org still serves the index but 404s the files.
+  RUN sed -i 's|http://deb.debian.org|http://archive.debian.org|g' /etc/apt/sources.list
   RUN set -e \
       && apt-get update \
       && apt-get install -y \
