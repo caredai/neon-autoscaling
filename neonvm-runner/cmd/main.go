@@ -354,13 +354,20 @@ func buildQEMUCmd(
 
 	// cpu details
 	// NB: EnableAcceleration guaranteed non-nil because the k8s API server sets the default for us.
+	cpuModel := "max"
 	if *vmSpec.EnableAcceleration && checkKVM() {
 		logger.Info("using KVM acceleration")
 		qemuCmd = append(qemuCmd, "-enable-kvm")
 	} else {
 		logger.Warn("not using KVM acceleration")
+		// [pigeon] Under TCG on arm64, the Linaro 16.02 UEFI firmware never
+		// reaches the kernel's EFI stub with "-cpu max" (it prints nothing);
+		// a fixed model such as neoverse-n1 boots. "max" is kept with KVM.
+		if cfg.architecture == architectureArm64 {
+			cpuModel = "neoverse-n1"
+		}
 	}
-	qemuCmd = append(qemuCmd, "-cpu", "max")
+	qemuCmd = append(qemuCmd, "-cpu", cpuModel)
 
 	// cpu scaling details
 	maxCPUs := vmSpec.Guest.CPUs.Max.RoundedUp()
