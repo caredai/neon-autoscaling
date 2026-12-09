@@ -565,8 +565,10 @@ pg16-disk-test: docker-build-pg16-disk-test load-pg16-disk-test
 e2e-tools: k3d kind kubectl kuttl python-init ## Donwnload tools for e2e tests locally if necessary.
 
 .PHONY: e2e
+# E2E_SKIP_DELETE keeps each test's namespace (default in CI); set it empty to delete them.
+E2E_SKIP_DELETE ?= $(CI)
 e2e: check-local-context e2e-tools ## Run e2e kuttl tests
-	$(KUTTL) test --config tests/e2e/kuttl-test.yaml $(if $(CI),--skip-delete)
+	$(KUTTL) test --config tests/e2e/kuttl-test.yaml $(if $(E2E_SKIP_DELETE),--skip-delete)
 	rm -f kubeconfig
 
 .PHONY: run-e2e

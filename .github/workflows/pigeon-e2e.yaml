@@ -89,10 +89,10 @@ jobs:
 
       - name: Run the kuttl tests
         timeout-minutes: 40
-        # With CI set, the Makefile passes --skip-delete and every test's VM
-        # stays up; on the 4-vCPU runner they fill the nodes and later tests
-        # stay Pending. Clearing CI lets kuttl delete each test's namespace.
-        run: make e2e CI=
+        # In CI the Makefile passes --skip-delete and every test's VM stays
+        # up; on the 4-vCPU runner they fill the nodes and later tests stay
+        # Pending. An empty E2E_SKIP_DELETE lets kuttl delete each namespace.
+        run: make e2e E2E_SKIP_DELETE=
 
       - name: Cluster state and logs
         if: failure()
