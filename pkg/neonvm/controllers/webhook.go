@@ -81,6 +81,15 @@ func validateUpdate(
 	return warnings, err
 }
 
+// defaulterOptions make the defaulting webhooks always answer with the full
+// patch between the request and the re-marshalled object, as
+// controller-runtime v0.19 did. Since v0.20 the handler returns no patch when
+// Default changes nothing, so the API server would see the object exactly as
+// sent. That matters for MilliCPU: the CRD schema is int-or-string, and a
+// fractional CPU such as `cpus.min: 0.25` is only valid after the webhook
+// re-encodes it as "250m".
+var defaulterOptions = []admission.DefaulterOption{admission.DefaulterRemoveUnknownOrOmitableFields}
+
 type VMWebhook struct {
 	Recorder record.EventRecorder
 	Config   *ReconcilerConfig
@@ -88,7 +97,7 @@ type VMWebhook struct {
 
 func (w *VMWebhook) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewWebhookManagedBy(mgr, &vmv1.VirtualMachine{}).
-		WithDefaulter(w).
+		WithDefaulter(w, defaulterOptions...).
 		WithValidator(w).
 		Complete()
 }
@@ -125,7 +134,7 @@ type VMMigrationWebhook struct {
 
 func (w *VMMigrationWebhook) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewWebhookManagedBy(mgr, &vmv1.VirtualMachineMigration{}).
-		WithDefaulter(w).
+		WithDefaulter(w, defaulterOptions...).
 		WithValidator(w).
 		Complete()
 }
