@@ -85,7 +85,9 @@ GOFUMPT_VERSION ?= v0.7.0
 SHELL = /usr/bin/env bash -o pipefail
 .SHELLFLAGS = -ec
 
-GIT_INFO := $(shell git describe --long --dirty)
+# --always: fall back to the commit hash in clones without upstream's release tags
+# (caredai/neon-autoscaling does not carry them).
+GIT_INFO := $(shell git describe --long --dirty --always)
 
 # in CI environment use 'neonvm' as cluster name
 # in other cases add $USER as cluster name suffix
@@ -369,7 +371,7 @@ kernel: ## Build linux kernel.
 	set -eux; \
 	rm -f neonvm-kernel/vmlinuz; \
 	kernel_version="$$(neonvm-kernel/echo-version.sh)"; \
-	version_suffix="-local-$$(date -u '+%FT%TZ')-$$(git describe --dirty)"; \
+	version_suffix="-local-$$(date -u '+%FT%TZ')-$$(git describe --dirty --always)"; \
 	docker buildx build \
 		--tag neonvm-kernel:dev \
 		--build-arg UBUNTU_IMG_TAG=$(UBUNTU_IMG_TAG) \
