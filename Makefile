@@ -458,6 +458,9 @@ render-manifests: $(RENDERED) kustomize
 	$(KUSTOMIZE) build neonvm-runner/image-loader > $(RENDERED)/neonvm-runner-image-loader.yaml
 	$(KUSTOMIZE) build autoscale-scheduler > $(RENDERED)/autoscale-scheduler.yaml
 	$(KUSTOMIZE) build autoscaler-agent > $(RENDERED)/autoscaler-agent.yaml
+	# AGENT_CPU, if set, replaces the autoscaler-agent's 1 CPU request and limit. CI runners
+	# have 4 vCPUs shared by all nodes, so one CPU per node does not fit on every node.
+	if [ -n "$(AGENT_CPU)" ]; then sed -i.bak 's/cpu: 1000m/cpu: $(AGENT_CPU)/' $(RENDERED)/autoscaler-agent.yaml && rm $(RENDERED)/autoscaler-agent.yaml.bak; fi
 	# Cleanup:
 	cd neonvm-controller && $(KUSTOMIZE) edit set image controller=controller:dev && $(KUSTOMIZE) edit remove annotation buildtime --ignore-non-existence
 	cd neonvm-vxlan-controller && $(KUSTOMIZE) edit set image vxlan-controller=vxlan-controller:dev && $(KUSTOMIZE) edit remove annotation buildtime --ignore-non-existence

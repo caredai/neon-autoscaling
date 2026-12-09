@@ -78,8 +78,10 @@ jobs:
         run: make k3d-setup
 
       - name: Build and deploy the components
-        timeout-minutes: 60
-        run: make deploy
+        timeout-minutes: 30
+        # The runner's 4 vCPUs are shared by the 3 k3d nodes; at the default
+        # 1 CPU the server node cannot fit the agent, which stays Pending.
+        run: make deploy AGENT_CPU=100m
 
       - name: Build and load the test VM images
         timeout-minutes: 30
