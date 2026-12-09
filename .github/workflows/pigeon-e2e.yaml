@@ -81,7 +81,10 @@ jobs:
         timeout-minutes: 30
         # The runner's 4 vCPUs are shared by the 3 k3d nodes; at the default
         # 1 CPU the server node cannot fit the agent, which stays Pending.
-        run: make deploy AGENT_CPU=100m
+        # The system pods' requests also count against VM upscaling and leave
+        # less than 2 CPUs per node, but autoscaling.cpu-sys-fs-state-scaling
+        # scales a VM to 3; the scheduler ignores their namespaces.
+        run: make deploy AGENT_CPU=100m SCHEDULER_IGNORED_NAMESPACES=kube-system,cert-manager,neonvm-system
 
       - name: Build and load the test VM images
         timeout-minutes: 30

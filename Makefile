@@ -461,6 +461,15 @@ render-manifests: $(RENDERED) kustomize
 	# AGENT_CPU, if set, replaces the autoscaler-agent's 1 CPU request and limit. CI runners
 	# have 4 vCPUs shared by all nodes, so one CPU per node does not fit on every node.
 	if [ -n "$(AGENT_CPU)" ]; then sed -i.bak 's/cpu: 1000m/cpu: $(AGENT_CPU)/' $(RENDERED)/autoscaler-agent.yaml && rm $(RENDERED)/autoscaler-agent.yaml.bak; fi
+	# SCHEDULER_IGNORED_NAMESPACES, if set (comma-separated), fills the scheduler plugin's
+	# ignoredNamespaces, so their pods' requests do not count against VM upscaling. On a
+	# 4-vCPU CI runner the system pods otherwise leave a VM less than 2 CPUs on any node.
+	if [ -n "$(SCHEDULER_IGNORED_NAMESPACES)" ]; then \
+		ns=$$(printf '"%s",' $$(echo '$(SCHEDULER_IGNORED_NAMESPACES)' | tr ',' ' ')); \
+		sed "s/\"ignoredNamespaces\": \[\]/\"ignoredNamespaces\": [$${ns%,}]/" $(RENDERED)/autoscale-scheduler.yaml > $(RENDERED)/autoscale-scheduler.yaml.new && \
+		mv $(RENDERED)/autoscale-scheduler.yaml.new $(RENDERED)/autoscale-scheduler.yaml && \
+		grep -q '"ignoredNamespaces": \["' $(RENDERED)/autoscale-scheduler.yaml; \
+	fi
 	# Cleanup:
 	cd neonvm-controller && $(KUSTOMIZE) edit set image controller=controller:dev && $(KUSTOMIZE) edit remove annotation buildtime --ignore-non-existence
 	cd neonvm-vxlan-controller && $(KUSTOMIZE) edit set image vxlan-controller=vxlan-controller:dev && $(KUSTOMIZE) edit remove annotation buildtime --ignore-non-existence
