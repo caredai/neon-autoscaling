@@ -6,7 +6,9 @@ commands:
       set -eux
       pod="$(kubectl get neonvm -n "$NAMESPACE" example -o jsonpath='{.status.podName}')"
       swap="$(kubectl exec -n "$NAMESPACE" "$pod" -- ssh guest-vm cat /proc/meminfo | grep '^SwapTotal' | grep -oE '[[:digit:]]+ kB')"
-      swap_header_size="$(getconf PAGE_SIZE)"
+      # The swap header takes one page of the guest, not of the host running kuttl
+      # (16 KiB on Apple silicon macOS, 4 KiB in the guest).
+      swap_header_size="$(kubectl exec -n "$NAMESPACE" "$pod" -- ssh guest-vm getconf PAGE_SIZE)"
       # not quite 0.5Gi because of swap overhead.
       swap_total=$(( ( 512*1024*1024 - swap_header_size ) / 1024 ))
       [ "$swap" = "$swap_total kB" ]
