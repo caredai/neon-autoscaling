@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 env:
   BUCKET: neon-github-public-dev
@@ -35,6 +36,8 @@ jobs:
 
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Configure AWS credentials
+        # Neon's coverage bucket; forks have no access to the role.
+        if: ${{ github.repository == 'neondatabase/autoscaling' }}
         uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502 # v4.0.2
         with:
           aws-region: us-east-2
@@ -51,14 +54,14 @@ jobs:
             "!test/"
             go.mod
             go.sum
-      # run tests on PR only if there are code changes and always on main
+      # run tests on PR only if there are code changes and always on pushes and manual runs
       - name: Run Go Tests
-        if: ${{ steps.changed-files.outputs.any_changed == 'true' && github.event_name == 'pull_request' || github.ref_name == 'main' }}
+        if: ${{ steps.changed-files.outputs.any_changed == 'true' && github.event_name == 'pull_request' || github.event_name != 'pull_request' }}
         run: |
           make test
       - name: Archive code coverage results
         uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
-        if: ${{ !cancelled() && (steps.changed-files.outputs.any_changed == 'true' && github.event_name == 'pull_request' || github.ref_name == 'main') }}
+        if: ${{ !cancelled() && (steps.changed-files.outputs.any_changed == 'true' && github.event_name == 'pull_request' || github.event_name != 'pull_request') }}
         with:
           name: code-coverage
           path: cover.out
@@ -66,7 +69,7 @@ jobs:
         id: html-artifact
         env:
           COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        if: ${{ !cancelled() && (steps.changed-files.outputs.any_changed == 'true' && github.event_name == 'pull_request') }}
+        if: ${{ !cancelled() && github.repository == 'neondatabase/autoscaling' && (steps.changed-files.outputs.any_changed == 'true' && github.event_name == 'pull_request') }}
         run: |
           aws s3 cp cover.html "s3://${BUCKET}/${BUCKET_PATH}/${COMMIT_SHA}/index.html"
       - name: "Code coverage report"
