@@ -81,10 +81,9 @@ func TestNormalizeScoreRandomization(t *testing.T) {
 			continue
 		}
 
-		// For other scores, they should be randomized
-		if nodeScore.Score == originalScore {
-			t.Errorf("Node %s score was not changed, remained at %d", nodeScore.Name, nodeScore.Score)
-		}
+		// Other scores are drawn from [minScore, originalScore], which includes the original
+		// score itself (with probability 1/originalScore), so an unchanged score of a single node
+		// is valid. The count of changed scores is checked below.
 
 		// Check that the new score is within the expected range [minScore, originalScore]
 		if nodeScore.Score < minScore || nodeScore.Score > originalScore {
