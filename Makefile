@@ -708,11 +708,13 @@ K3D ?= $(LOCALBIN)/k3d
 K3D_VERSION ?= v5.9.0
 
 ## Install tools
-KUSTOMIZE_INSTALL_SCRIPT ?= "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh"
+# The release tarball directly: kustomize's install_kustomize.sh asks the
+# GitHub API for it, which rate-limits unauthenticated CI runners.
+KUSTOMIZE_URL ?= https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2F$(KUSTOMIZE_VERSION)/kustomize_$(KUSTOMIZE_VERSION)_$(shell go env GOOS)_$(shell go env GOARCH).tar.gz
 .PHONY: kustomize
 kustomize: $(KUSTOMIZE) ## Download kustomize locally if necessary.
 $(KUSTOMIZE): $(LOCALBIN)
-	@test -s $(LOCALBIN)/kustomize || { curl -Ss $(KUSTOMIZE_INSTALL_SCRIPT) | bash -s -- $(subst v,,$(KUSTOMIZE_VERSION)) $(LOCALBIN); }
+	@test -s $(LOCALBIN)/kustomize || curl -fsSL --retry 3 $(KUSTOMIZE_URL) | tar -xz -C $(LOCALBIN) kustomize
 
 .PHONY: envtest
 envtest: $(ENVTEST) ## Download envtest-setup locally if necessary.
