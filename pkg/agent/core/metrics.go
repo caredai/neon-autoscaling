@@ -12,6 +12,7 @@ import (
 
 	promtypes "github.com/prometheus/client_model/go"
 	promfmt "github.com/prometheus/common/expfmt"
+	prommodel "github.com/prometheus/common/model"
 	"github.com/tychoish/fun/erc"
 
 	"github.com/neondatabase/autoscaling/pkg/api"
@@ -50,7 +51,10 @@ type FromPrometheus interface {
 // ParseMetrics reads the prometheus text-format content, parses it, and uses M's implementation of
 // FromPrometheus to populate it before returning.
 func ParseMetrics(content io.Reader, metrics FromPrometheus) error {
-	var parser promfmt.TextParser
+	// Since prometheus/common v0.66 the zero TextParser has no name validation
+	// scheme and panics on the first metric; LegacyValidation is what the zero
+	// value used to mean.
+	parser := promfmt.NewTextParser(prommodel.LegacyValidation)
 	mfs, err := parser.TextToMetricFamilies(content)
 	if err != nil {
 		return fmt.Errorf("failed to parse content as prometheus text format: %w", err)
