@@ -83,7 +83,7 @@ def agent_add_s3():
                     "bucket": "metrics",
                     "region": "us-east-1",
                     "prefixInBucket": "autoscaler-agent",
-                    "endpoint": "http://minio-service.%s:9000" % namespace,
+                    "endpoint": "http://s3-service.%s:9000" % namespace,
                     "pushEverySeconds": 10,
                     "pushRequestTimeoutSeconds": 20,
                     "maxBatchSize": 200,
@@ -210,7 +210,7 @@ class KubctlForward:
             [
                 "kubectl",
                 "port-forward",
-                "service/minio-service",
+                "service/s3-service",
                 "%s:9000" % self.port,
                 "-n",
                 self.namespace,

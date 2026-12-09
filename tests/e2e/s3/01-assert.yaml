@@ -2,11 +2,11 @@ apiVersion: kuttl.dev/v1beta1
 kind: TestAssert
 timeout: 90
 ---
-# Minio is running
+# The S3 service is running
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: minio-deployment
+  name: s3-deployment
 status:
   replicas: 1
   readyReplicas: 1

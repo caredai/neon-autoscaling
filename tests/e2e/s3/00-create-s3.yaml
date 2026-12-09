@@ -1,0 +1,80 @@
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+unitTest: false
+---
+# S3-compatible object storage for the billing events. RustFS, because the
+# minio/minio images are no longer published on Docker Hub or Quay.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: s3-deployment
+spec:
+  selector:
+    matchLabels:
+      app: s3
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: s3
+    spec:
+      containers:
+        - name: rustfs
+          image: rustfs/rustfs:1.0.7
+          env:
+            - name: RUSTFS_ACCESS_KEY
+              value: "rustfs"
+            - name: RUSTFS_SECRET_KEY
+              value: "rustfs-dev-password"
+            - name: RUSTFS_ADDRESS
+              value: ":9000"
+            - name: RUSTFS_CONSOLE_ENABLE
+              value: "false"
+          ports:
+            - containerPort: 9000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 9000
+            periodSeconds: 2
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: s3-service
+spec:
+  selector:
+    app: s3
+  ports:
+    - protocol: TCP
+      port: 9000
+      targetPort: 9000
+---
+apiVersion: vm.neon.tech/v1
+kind: VirtualMachine
+metadata:
+  name: example
+  annotations:
+    "autoscaling.neon.tech/billing-endpoint-id": "test"
+spec:
+  schedulerName: autoscale-scheduler
+  guest:
+    cpus:
+      min: 0.25
+      use: 0.25
+      max: 0.25
+    memorySlotSize: 1Gi
+    memorySlots:
+      min: 1
+      use: 1
+      max: 1
+    rootDisk:
+      image: vm-postgres:15-bullseye
+      size: 1Gi
