@@ -6,7 +6,16 @@ Kubernetes version used in the rest of this repository.
 
 [cluster-autoscaler]: https://github.com/kubernetes/autoscaler/tree/master/cluster-autoscaler
 
-The git tag for the version of CA we're using is stored in `ca.tag`.
+The version of CA we're using is the commit in `ca.commit` on the branch in `ca.branch`.
+
+> [!NOTE]
+> Since 1.37 (`cluster-autoscaler-release-1.37`), the code the patch changes is not in
+> kubernetes/autoscaler but in the separate module `sigs.k8s.io/cluster-autoscaler`
+> (kubernetes-sigs/cluster-autoscaler), at `pkg/utils/kubernetes/listers.go`. `ca-core.tag` is the
+> version of that module CA's `go.mod` requires; the Dockerfile clones it at that tag, applies
+> `ca.patch` to it, and builds CA with a `replace` pointing at the patched copy. The walkthrough
+> below predates the split: apply and rebase the patch in a clone of kubernetes-sigs/cluster-autoscaler
+> instead, at the tag the new CA commit's `go.mod` requires.
 
 ## Building
 

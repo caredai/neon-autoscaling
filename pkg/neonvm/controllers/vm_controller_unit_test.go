@@ -148,19 +148,19 @@ func TestReconcile(t *testing.T) {
 
 	// Added finalizer
 	assert.Equal(t, reconcile.Result{
-		Requeue: true,
+		Requeue: true, //nolint:staticcheck // SA1019: Requeue keeps the rate-limited requeue; RequeueAfter would need a fixed delay
 	}, res)
 	assert.Contains(t, params.getVM().Finalizers, virtualmachineFinalizer)
 
 	// Added default value for the cpuScalingMode
 	res, err = params.r.Reconcile(params.ctx, req)
 	assert.NoError(t, err)
-	assert.Equal(t, true, res.Requeue)
+	assert.Equal(t, true, res.Requeue) //nolint:staticcheck // SA1019: Requeue keeps the rate-limited requeue; RequeueAfter would need a fixed delay
 
 	// Round 2
 	res, err = params.r.Reconcile(params.ctx, req)
 	assert.NoError(t, err)
-	assert.Equal(t, false, res.Requeue)
+	assert.Equal(t, false, res.Requeue) //nolint:staticcheck // SA1019: Requeue keeps the rate-limited requeue; RequeueAfter would need a fixed delay
 
 	// VM is pending
 	assert.Equal(t, vmv1.VmPending, params.getVM().Status.Phase)
@@ -168,7 +168,7 @@ func TestReconcile(t *testing.T) {
 	// Round 3
 	res, err = params.r.Reconcile(params.ctx, req)
 	assert.NoError(t, err)
-	assert.Equal(t, false, res.Requeue)
+	assert.Equal(t, false, res.Requeue) //nolint:staticcheck // SA1019: Requeue keeps the rate-limited requeue; RequeueAfter would need a fixed delay
 
 	// We now have a pod
 	vm := params.getVM()
@@ -182,7 +182,7 @@ func TestReconcile(t *testing.T) {
 	// Round 4
 	res, err = params.r.Reconcile(params.ctx, req)
 	assert.NoError(t, err)
-	assert.Equal(t, false, res.Requeue)
+	assert.Equal(t, false, res.Requeue) //nolint:staticcheck // SA1019: Requeue keeps the rate-limited requeue; RequeueAfter would need a fixed delay
 
 	// Nothing is updating the pod status, so nothing changes in VM as well
 	assert.Equal(t, vm, params.getVM())
@@ -210,11 +210,11 @@ func TestRunningPod(t *testing.T) {
 	// Requeue because we expect default values to be set
 	res, err := params.r.Reconcile(params.ctx, req)
 	require.NoError(t, err)
-	assert.Equal(t, true, res.Requeue)
+	assert.Equal(t, true, res.Requeue) //nolint:staticcheck // SA1019: Requeue keeps the rate-limited requeue; RequeueAfter would need a fixed delay
 
 	res, err = params.r.Reconcile(params.ctx, req)
 	require.NoError(t, err)
-	assert.Equal(t, false, res.Requeue)
+	assert.Equal(t, false, res.Requeue) //nolint:staticcheck // SA1019: Requeue keeps the rate-limited requeue; RequeueAfter would need a fixed delay
 
 	// We now have a pod
 	podName := params.getVM().Status.PodName
@@ -253,7 +253,7 @@ func TestRunningPod(t *testing.T) {
 	// Round 2
 	res, err = params.r.Reconcile(params.ctx, req)
 	require.NoError(t, err)
-	assert.Equal(t, false, res.Requeue)
+	assert.Equal(t, false, res.Requeue) //nolint:staticcheck // SA1019: Requeue keeps the rate-limited requeue; RequeueAfter would need a fixed delay
 
 	vm := params.getVM()
 

@@ -181,7 +181,7 @@ func main() {
 		panic(err)
 	}
 	vmWebhook := &controllers.VMWebhook{
-		Recorder: mgr.GetEventRecorderFor("virtualmachine-webhook"),
+		Recorder: mgr.GetEventRecorderFor("virtualmachine-webhook"), //nolint:staticcheck // SA1019: the events.k8s.io recorder needs other RBAC; keep the core/v1 Events
 		Config:   rc,
 	}
 	if err := vmWebhook.SetupWithManager(mgr); err != nil {
@@ -201,7 +201,7 @@ func main() {
 		panic(err)
 	}
 	migrationWebhook := &controllers.VMMigrationWebhook{
-		Recorder: mgr.GetEventRecorderFor("virtualmachinemigration-webhook"),
+		Recorder: mgr.GetEventRecorderFor("virtualmachinemigration-webhook"), //nolint:staticcheck // SA1019: the events.k8s.io recorder needs other RBAC; keep the core/v1 Events
 		Config:   rc,
 	}
 	if err := migrationWebhook.SetupWithManager(mgr); err != nil {

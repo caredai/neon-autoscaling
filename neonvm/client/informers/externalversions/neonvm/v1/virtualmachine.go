@@ -18,25 +18,54 @@ limitations under the License.
 package v1
 
 import (
-	"context"
+	context "context"
 	time "time"
 
-	neonvmv1 "github.com/neondatabase/autoscaling/neonvm/apis/neonvm/v1"
+	apisneonvmv1 "github.com/neondatabase/autoscaling/neonvm/apis/neonvm/v1"
 	versioned "github.com/neondatabase/autoscaling/neonvm/client/clientset/versioned"
 	internalinterfaces "github.com/neondatabase/autoscaling/neonvm/client/informers/externalversions/internalinterfaces"
-	v1 "github.com/neondatabase/autoscaling/neonvm/client/listers/neonvm/v1"
+	neonvmv1 "github.com/neondatabase/autoscaling/neonvm/client/listers/neonvm/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	runtime "k8s.io/apimachinery/pkg/runtime"
+	schema "k8s.io/apimachinery/pkg/runtime/schema"
 	watch "k8s.io/apimachinery/pkg/watch"
 	cache "k8s.io/client-go/tools/cache"
 )
 
 // VirtualMachineInformer provides access to a shared informer and lister for
-// VirtualMachines.
+// VirtualMachines. Prefer using the type-safe variant (see [TypedVirtualMachineInformer]).
 type VirtualMachineInformer interface {
 	Informer() cache.SharedIndexInformer
-	Lister() v1.VirtualMachineLister
+	Lister() neonvmv1.VirtualMachineLister
 }
+
+// TypedVirtualMachineInformer provides access to a shared informer and lister for
+// VirtualMachines, including the type-safe TypedInformer variant.
+// It is a superset of VirtualMachineInformer.
+type TypedVirtualMachineInformer interface {
+	Informer() cache.SharedIndexInformer
+	TypedInformer() VirtualMachineIndexInformer
+	Lister() neonvmv1.VirtualMachineLister
+}
+
+// VirtualMachineIndexInformer is a wrapper around the underlying [cache.SharedIndexInformer]
+// with type-safe variants of several methods.
+type VirtualMachineIndexInformer cache.TypedSharedIndexInformer[*apisneonvmv1.VirtualMachine]
+
+// VirtualMachineHandlerFuncs is a specialization of [cache.TypedResourceEventHandlerFuncs] for VirtualMachine.
+type VirtualMachineHandlerFuncs = cache.TypedResourceEventHandlerFuncs[*apisneonvmv1.VirtualMachine]
+
+// VirtualMachineDetailedHandlerFuncs is a specialization of [cache.TypedResourceEventHandlerDetailedFuncs] for VirtualMachine.
+type VirtualMachineDetailedHandlerFuncs = cache.TypedResourceEventHandlerDetailedFuncs[*apisneonvmv1.VirtualMachine]
+
+// VirtualMachineFilteringHandler is a specialization of [cache.TypedFilteringResourceEventHandler] for VirtualMachine.
+type VirtualMachineFilteringHandler = cache.TypedFilteringResourceEventHandler[*apisneonvmv1.VirtualMachine]
+
+// VirtualMachineIndexers is a specialization of [cache.TypedIndexers] for VirtualMachine.
+type VirtualMachineIndexers = cache.TypedIndexers[*apisneonvmv1.VirtualMachine]
+
+// DeletedVirtualMachine is a specialization of [cache.DeletedObject] for VirtualMachine.
+type DeletedVirtualMachine = cache.DeletedObject[*apisneonvmv1.VirtualMachine]
 
 type virtualMachineInformer struct {
 	factory          internalinterfaces.SharedInformerFactory
@@ -47,43 +76,132 @@ type virtualMachineInformer struct {
 // NewVirtualMachineInformer constructs a new informer for VirtualMachine type.
 // Always prefer using an informer factory to get a shared informer instead of getting an independent
 // one. This reduces memory footprint and number of connections to the server.
+// If you really need an independent one, prefer using the type-safe variant (see [NewTypedVirtualMachineInformer]).
 func NewVirtualMachineInformer(client versioned.Interface, namespace string, resyncPeriod time.Duration, indexers cache.Indexers) cache.SharedIndexInformer {
-	return NewFilteredVirtualMachineInformer(client, namespace, resyncPeriod, indexers, nil)
+	return NewVirtualMachineInformerWithOptions(client, namespace, internalinterfaces.InformerOptions{ResyncPeriod: resyncPeriod, Indexers: indexers})
+}
+
+// NewTypedVirtualMachineInformer constructs a new informer for VirtualMachine type.
+// Always prefer using an informer factory to get a shared informer instead of getting an independent
+// one. This reduces memory footprint and number of connections to the server.
+func NewTypedVirtualMachineInformer(client versioned.Interface, namespace string, resyncPeriod time.Duration, indexers VirtualMachineIndexers) VirtualMachineIndexInformer {
+	return NewTypedVirtualMachineInformerWithOptions(client, namespace, internalinterfaces.InformerOptions{ResyncPeriod: resyncPeriod, Indexers: cache.TypedIndexersToIndexers(indexers)})
 }
 
 // NewFilteredVirtualMachineInformer constructs a new informer for VirtualMachine type.
 // Always prefer using an informer factory to get a shared informer instead of getting an independent
 // one. This reduces memory footprint and number of connections to the server.
+// If you really need an independent one, prefer using the type-safe variant (see [NewTypedFilteredVirtualMachineInformer]).
 func NewFilteredVirtualMachineInformer(client versioned.Interface, namespace string, resyncPeriod time.Duration, indexers cache.Indexers, tweakListOptions internalinterfaces.TweakListOptionsFunc) cache.SharedIndexInformer {
-	return cache.NewSharedIndexInformer(
-		&cache.ListWatch{
-			ListFunc: func(options metav1.ListOptions) (runtime.Object, error) {
+	return NewTypedVirtualMachineInformerWithOptions(client, namespace, internalinterfaces.InformerOptions{ResyncPeriod: resyncPeriod, Indexers: indexers, TweakListOptions: tweakListOptions})
+}
+
+// NewTypedFilteredVirtualMachineInformer constructs a new informer for VirtualMachine type.
+// Always prefer using an informer factory to get a shared informer instead of getting an independent
+// one. This reduces memory footprint and number of connections to the server.
+func NewTypedFilteredVirtualMachineInformer(client versioned.Interface, namespace string, resyncPeriod time.Duration, indexers VirtualMachineIndexers, tweakListOptions internalinterfaces.TweakListOptionsFunc) VirtualMachineIndexInformer {
+	return NewTypedVirtualMachineInformerWithOptions(client, namespace, internalinterfaces.InformerOptions{ResyncPeriod: resyncPeriod, Indexers: cache.TypedIndexersToIndexers(indexers), TweakListOptions: tweakListOptions})
+}
+
+// NewVirtualMachineInformerWithOptions constructs a new informer for VirtualMachine type with additional options.
+// Always prefer using an informer factory to get a shared informer instead of getting an independent
+// one. This reduces memory footprint and number of connections to the server.
+// If you really need an independent one, prefer using the type-safe variant (see [NewTypedVirtualMachineInformerWithOptions]).
+func NewVirtualMachineInformerWithOptions(client versioned.Interface, namespace string, options internalinterfaces.InformerOptions) cache.SharedIndexInformer {
+	return NewTypedVirtualMachineInformerWithOptions(client, namespace, options)
+}
+
+// NewTypedVirtualMachineInformerWithOptions constructs a new informer for VirtualMachine type with additional options.
+// Always prefer using an informer factory to get a shared informer instead of getting an independent
+// one. This reduces memory footprint and number of connections to the server.
+func NewTypedVirtualMachineInformerWithOptions(client versioned.Interface, namespace string, options internalinterfaces.InformerOptions) VirtualMachineIndexInformer {
+	gvr := schema.GroupVersionResource{Group: "neonvm", Version: "v1", Resource: "virtualmachines"}
+	identifier := options.InformerName.WithResource(gvr)
+	tweakListOptions := options.TweakListOptions
+	return cache.NewTypedSharedIndexInformer[*apisneonvmv1.VirtualMachine](cache.NewSharedIndexInformerWithOptions(
+		cache.ToListWatcherWithWatchListSemantics(&cache.ListWatch{
+			ListFunc: func(opts metav1.ListOptions) (runtime.Object, error) {
 				if tweakListOptions != nil {
-					tweakListOptions(&options)
+					tweakListOptions(&opts)
 				}
-				return client.NeonvmV1().VirtualMachines(namespace).List(context.TODO(), options)
+				return client.NeonvmV1().VirtualMachines(namespace).List(context.Background(), opts)
 			},
-			WatchFunc: func(options metav1.ListOptions) (watch.Interface, error) {
+			WatchFunc: func(opts metav1.ListOptions) (watch.Interface, error) {
 				if tweakListOptions != nil {
-					tweakListOptions(&options)
+					tweakListOptions(&opts)
 				}
-				return client.NeonvmV1().VirtualMachines(namespace).Watch(context.TODO(), options)
+				return client.NeonvmV1().VirtualMachines(namespace).Watch(context.Background(), opts)
 			},
+			ListWithContextFunc: func(ctx context.Context, opts metav1.ListOptions) (runtime.Object, error) {
+				if tweakListOptions != nil {
+					tweakListOptions(&opts)
+				}
+				return client.NeonvmV1().VirtualMachines(namespace).List(ctx, opts)
+			},
+			WatchFuncWithContext: func(ctx context.Context, opts metav1.ListOptions) (watch.Interface, error) {
+				if tweakListOptions != nil {
+					tweakListOptions(&opts)
+				}
+				return client.NeonvmV1().VirtualMachines(namespace).Watch(ctx, opts)
+			},
+		}, client),
+		&apisneonvmv1.VirtualMachine{},
+		cache.SharedIndexInformerOptions{
+			ResyncPeriod: options.ResyncPeriod,
+			Indexers:     options.Indexers,
+			Identifier:   identifier,
 		},
-		&neonvmv1.VirtualMachine{},
-		resyncPeriod,
-		indexers,
-	)
+	))
 }
 
 func (f *virtualMachineInformer) defaultInformer(client versioned.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
-	return NewFilteredVirtualMachineInformer(client, f.namespace, resyncPeriod, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc}, f.tweakListOptions)
+	return NewTypedVirtualMachineInformerWithOptions(client, f.namespace, internalinterfaces.InformerOptions{ResyncPeriod: resyncPeriod, Indexers: cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc}, InformerName: f.factory.InformerName(), TweakListOptions: f.tweakListOptions})
 }
 
 func (f *virtualMachineInformer) Informer() cache.SharedIndexInformer {
-	return f.factory.InformerFor(&neonvmv1.VirtualMachine{}, f.defaultInformer)
+	return f.TypedInformer()
 }
 
-func (f *virtualMachineInformer) Lister() v1.VirtualMachineLister {
-	return v1.NewVirtualMachineLister(f.Informer().GetIndexer())
+func (f *virtualMachineInformer) TypedInformer() VirtualMachineIndexInformer {
+	return cache.NewTypedSharedIndexInformer[*apisneonvmv1.VirtualMachine](f.factory.InformerFor(&apisneonvmv1.VirtualMachine{}, f.defaultInformer))
+}
+
+func (f *virtualMachineInformer) Lister() neonvmv1.VirtualMachineLister {
+	return neonvmv1.NewVirtualMachineLister(f.Informer().GetIndexer())
+}
+
+// ToTypedVirtualMachineInformer converts an untyped informer into a TypedVirtualMachineInformer.
+//
+// WARNING: this conversion is only safe if the informer handles objects of type
+// *VirtualMachine. If that is not the case, calling type-safe methods of the returned
+// TypedVirtualMachineInformer leads to runtime panics. A safer alternative is to pass
+// around a TypedVirtualMachineInformer instances that was obtained from a
+// SharedInformerFactory.
+func ToTypedVirtualMachineInformer(informer VirtualMachineInformer) TypedVirtualMachineInformer {
+	if informer, ok := informer.(TypedVirtualMachineInformer); ok {
+		return informer
+	}
+	return &virtualMachineTypedInformerAdapter{informer}
+}
+
+type virtualMachineTypedInformerAdapter struct {
+	VirtualMachineInformer
+}
+
+func (a *virtualMachineTypedInformerAdapter) TypedInformer() VirtualMachineIndexInformer {
+	return cache.NewTypedSharedIndexInformer[*apisneonvmv1.VirtualMachine](a.Informer())
+}
+
+// ToVirtualMachineIndexInformer converts an untyped informer into a VirtualMachineIndexInformer.
+//
+// WARNING: this conversion is only safe if the informer handles objects of type
+// *VirtualMachine. If that is not the case, calling type-safe methods of the returned
+// VirtualMachineIndexInformer leads to runtime panics. A safer alternative is to pass
+// around a VirtualMachineIndexInformer instances that was obtained from a
+// SharedInformerFactory.
+func ToVirtualMachineIndexInformer(informer cache.SharedIndexInformer) VirtualMachineIndexInformer {
+	if informer, ok := informer.(VirtualMachineIndexInformer); ok {
+		return informer
+	}
+	return cache.NewTypedSharedIndexInformer[*apisneonvmv1.VirtualMachine](informer)
 }

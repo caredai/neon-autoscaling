@@ -18,9 +18,9 @@ limitations under the License.
 package v1
 
 import (
-	"context"
+	context "context"
 
-	v1 "github.com/neondatabase/autoscaling/neonvm/apis/neonvm/v1"
+	neonvmv1 "github.com/neondatabase/autoscaling/neonvm/apis/neonvm/v1"
 	scheme "github.com/neondatabase/autoscaling/neonvm/client/clientset/versioned/scheme"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	types "k8s.io/apimachinery/pkg/types"
@@ -36,33 +36,34 @@ type VirtualMachineMigrationsGetter interface {
 
 // VirtualMachineMigrationInterface has methods to work with VirtualMachineMigration resources.
 type VirtualMachineMigrationInterface interface {
-	Create(ctx context.Context, virtualMachineMigration *v1.VirtualMachineMigration, opts metav1.CreateOptions) (*v1.VirtualMachineMigration, error)
-	Update(ctx context.Context, virtualMachineMigration *v1.VirtualMachineMigration, opts metav1.UpdateOptions) (*v1.VirtualMachineMigration, error)
+	Create(ctx context.Context, virtualMachineMigration *neonvmv1.VirtualMachineMigration, opts metav1.CreateOptions) (*neonvmv1.VirtualMachineMigration, error)
+	Update(ctx context.Context, virtualMachineMigration *neonvmv1.VirtualMachineMigration, opts metav1.UpdateOptions) (*neonvmv1.VirtualMachineMigration, error)
 	// Add a +genclient:noStatus comment above the type to avoid generating UpdateStatus().
-	UpdateStatus(ctx context.Context, virtualMachineMigration *v1.VirtualMachineMigration, opts metav1.UpdateOptions) (*v1.VirtualMachineMigration, error)
+	UpdateStatus(ctx context.Context, virtualMachineMigration *neonvmv1.VirtualMachineMigration, opts metav1.UpdateOptions) (*neonvmv1.VirtualMachineMigration, error)
 	Delete(ctx context.Context, name string, opts metav1.DeleteOptions) error
 	DeleteCollection(ctx context.Context, opts metav1.DeleteOptions, listOpts metav1.ListOptions) error
-	Get(ctx context.Context, name string, opts metav1.GetOptions) (*v1.VirtualMachineMigration, error)
-	List(ctx context.Context, opts metav1.ListOptions) (*v1.VirtualMachineMigrationList, error)
+	Get(ctx context.Context, name string, opts metav1.GetOptions) (*neonvmv1.VirtualMachineMigration, error)
+	List(ctx context.Context, opts metav1.ListOptions) (*neonvmv1.VirtualMachineMigrationList, error)
 	Watch(ctx context.Context, opts metav1.ListOptions) (watch.Interface, error)
-	Patch(ctx context.Context, name string, pt types.PatchType, data []byte, opts metav1.PatchOptions, subresources ...string) (result *v1.VirtualMachineMigration, err error)
+	Patch(ctx context.Context, name string, pt types.PatchType, data []byte, opts metav1.PatchOptions, subresources ...string) (result *neonvmv1.VirtualMachineMigration, err error)
 	VirtualMachineMigrationExpansion
 }
 
 // virtualMachineMigrations implements VirtualMachineMigrationInterface
 type virtualMachineMigrations struct {
-	*gentype.ClientWithList[*v1.VirtualMachineMigration, *v1.VirtualMachineMigrationList]
+	*gentype.ClientWithList[*neonvmv1.VirtualMachineMigration, *neonvmv1.VirtualMachineMigrationList]
 }
 
 // newVirtualMachineMigrations returns a VirtualMachineMigrations
 func newVirtualMachineMigrations(c *NeonvmV1Client, namespace string) *virtualMachineMigrations {
 	return &virtualMachineMigrations{
-		gentype.NewClientWithList[*v1.VirtualMachineMigration, *v1.VirtualMachineMigrationList](
+		gentype.NewClientWithList[*neonvmv1.VirtualMachineMigration, *neonvmv1.VirtualMachineMigrationList](
 			"virtualmachinemigrations",
 			c.RESTClient(),
 			scheme.ParameterCodec,
 			namespace,
-			func() *v1.VirtualMachineMigration { return &v1.VirtualMachineMigration{} },
-			func() *v1.VirtualMachineMigrationList { return &v1.VirtualMachineMigrationList{} }),
+			func() *neonvmv1.VirtualMachineMigration { return &neonvmv1.VirtualMachineMigration{} },
+			func() *neonvmv1.VirtualMachineMigrationList { return &neonvmv1.VirtualMachineMigrationList{} },
+		),
 	}
 }

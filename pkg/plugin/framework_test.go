@@ -9,7 +9,7 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/kubernetes/pkg/scheduler/framework"
+	"k8s.io/kube-scheduler/framework"
 
 	"github.com/neondatabase/autoscaling/pkg/plugin/metrics"
 )
@@ -66,7 +66,7 @@ func TestNormalizeScoreRandomization(t *testing.T) {
 	}
 
 	// Verify that scores have been changed to random values within the expected range
-	minScore := framework.MinNodeScore + 1
+	minScore := framework.MinScore + 1
 	changedCount := 0
 
 	for i, nodeScore := range testScores {

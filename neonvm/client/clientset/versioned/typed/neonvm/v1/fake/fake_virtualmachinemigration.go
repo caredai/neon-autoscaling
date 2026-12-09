@@ -18,129 +18,34 @@ limitations under the License.
 package fake
 
 import (
-	"context"
-
 	v1 "github.com/neondatabase/autoscaling/neonvm/apis/neonvm/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	labels "k8s.io/apimachinery/pkg/labels"
-	types "k8s.io/apimachinery/pkg/types"
-	watch "k8s.io/apimachinery/pkg/watch"
-	testing "k8s.io/client-go/testing"
+	neonvmv1 "github.com/neondatabase/autoscaling/neonvm/client/clientset/versioned/typed/neonvm/v1"
+	gentype "k8s.io/client-go/gentype"
 )
 
-// FakeVirtualMachineMigrations implements VirtualMachineMigrationInterface
-type FakeVirtualMachineMigrations struct {
+// fakeVirtualMachineMigrations implements VirtualMachineMigrationInterface
+type fakeVirtualMachineMigrations struct {
+	*gentype.FakeClientWithList[*v1.VirtualMachineMigration, *v1.VirtualMachineMigrationList]
 	Fake *FakeNeonvmV1
-	ns   string
 }
 
-var virtualmachinemigrationsResource = v1.SchemeGroupVersion.WithResource("virtualmachinemigrations")
-
-var virtualmachinemigrationsKind = v1.SchemeGroupVersion.WithKind("VirtualMachineMigration")
-
-// Get takes name of the virtualMachineMigration, and returns the corresponding virtualMachineMigration object, and an error if there is any.
-func (c *FakeVirtualMachineMigrations) Get(ctx context.Context, name string, options metav1.GetOptions) (result *v1.VirtualMachineMigration, err error) {
-	emptyResult := &v1.VirtualMachineMigration{}
-	obj, err := c.Fake.
-		Invokes(testing.NewGetActionWithOptions(virtualmachinemigrationsResource, c.ns, name, options), emptyResult)
-
-	if obj == nil {
-		return emptyResult, err
+func newFakeVirtualMachineMigrations(fake *FakeNeonvmV1, namespace string) neonvmv1.VirtualMachineMigrationInterface {
+	return &fakeVirtualMachineMigrations{
+		gentype.NewFakeClientWithList[*v1.VirtualMachineMigration, *v1.VirtualMachineMigrationList](
+			fake.Fake,
+			namespace,
+			v1.SchemeGroupVersion.WithResource("virtualmachinemigrations"),
+			v1.SchemeGroupVersion.WithKind("VirtualMachineMigration"),
+			func() *v1.VirtualMachineMigration { return &v1.VirtualMachineMigration{} },
+			func() *v1.VirtualMachineMigrationList { return &v1.VirtualMachineMigrationList{} },
+			func(dst, src *v1.VirtualMachineMigrationList) { dst.ListMeta = src.ListMeta },
+			func(list *v1.VirtualMachineMigrationList) []*v1.VirtualMachineMigration {
+				return gentype.ToPointerSlice(list.Items)
+			},
+			func(list *v1.VirtualMachineMigrationList, items []*v1.VirtualMachineMigration) {
+				list.Items = gentype.FromPointerSlice(items)
+			},
+		),
+		fake,
 	}
-	return obj.(*v1.VirtualMachineMigration), err
-}
-
-// List takes label and field selectors, and returns the list of VirtualMachineMigrations that match those selectors.
-func (c *FakeVirtualMachineMigrations) List(ctx context.Context, opts metav1.ListOptions) (result *v1.VirtualMachineMigrationList, err error) {
-	emptyResult := &v1.VirtualMachineMigrationList{}
-	obj, err := c.Fake.
-		Invokes(testing.NewListActionWithOptions(virtualmachinemigrationsResource, virtualmachinemigrationsKind, c.ns, opts), emptyResult)
-
-	if obj == nil {
-		return emptyResult, err
-	}
-
-	label, _, _ := testing.ExtractFromListOptions(opts)
-	if label == nil {
-		label = labels.Everything()
-	}
-	list := &v1.VirtualMachineMigrationList{ListMeta: obj.(*v1.VirtualMachineMigrationList).ListMeta}
-	for _, item := range obj.(*v1.VirtualMachineMigrationList).Items {
-		if label.Matches(labels.Set(item.Labels)) {
-			list.Items = append(list.Items, item)
-		}
-	}
-	return list, err
-}
-
-// Watch returns a watch.Interface that watches the requested virtualMachineMigrations.
-func (c *FakeVirtualMachineMigrations) Watch(ctx context.Context, opts metav1.ListOptions) (watch.Interface, error) {
-	return c.Fake.
-		InvokesWatch(testing.NewWatchActionWithOptions(virtualmachinemigrationsResource, c.ns, opts))
-
-}
-
-// Create takes the representation of a virtualMachineMigration and creates it.  Returns the server's representation of the virtualMachineMigration, and an error, if there is any.
-func (c *FakeVirtualMachineMigrations) Create(ctx context.Context, virtualMachineMigration *v1.VirtualMachineMigration, opts metav1.CreateOptions) (result *v1.VirtualMachineMigration, err error) {
-	emptyResult := &v1.VirtualMachineMigration{}
-	obj, err := c.Fake.
-		Invokes(testing.NewCreateActionWithOptions(virtualmachinemigrationsResource, c.ns, virtualMachineMigration, opts), emptyResult)
-
-	if obj == nil {
-		return emptyResult, err
-	}
-	return obj.(*v1.VirtualMachineMigration), err
-}
-
-// Update takes the representation of a virtualMachineMigration and updates it. Returns the server's representation of the virtualMachineMigration, and an error, if there is any.
-func (c *FakeVirtualMachineMigrations) Update(ctx context.Context, virtualMachineMigration *v1.VirtualMachineMigration, opts metav1.UpdateOptions) (result *v1.VirtualMachineMigration, err error) {
-	emptyResult := &v1.VirtualMachineMigration{}
-	obj, err := c.Fake.
-		Invokes(testing.NewUpdateActionWithOptions(virtualmachinemigrationsResource, c.ns, virtualMachineMigration, opts), emptyResult)
-
-	if obj == nil {
-		return emptyResult, err
-	}
-	return obj.(*v1.VirtualMachineMigration), err
-}
-
-// UpdateStatus was generated because the type contains a Status member.
-// Add a +genclient:noStatus comment above the type to avoid generating UpdateStatus().
-func (c *FakeVirtualMachineMigrations) UpdateStatus(ctx context.Context, virtualMachineMigration *v1.VirtualMachineMigration, opts metav1.UpdateOptions) (result *v1.VirtualMachineMigration, err error) {
-	emptyResult := &v1.VirtualMachineMigration{}
-	obj, err := c.Fake.
-		Invokes(testing.NewUpdateSubresourceActionWithOptions(virtualmachinemigrationsResource, "status", c.ns, virtualMachineMigration, opts), emptyResult)
-
-	if obj == nil {
-		return emptyResult, err
-	}
-	return obj.(*v1.VirtualMachineMigration), err
-}
-
-// Delete takes name of the virtualMachineMigration and deletes it. Returns an error if one occurs.
-func (c *FakeVirtualMachineMigrations) Delete(ctx context.Context, name string, opts metav1.DeleteOptions) error {
-	_, err := c.Fake.
-		Invokes(testing.NewDeleteActionWithOptions(virtualmachinemigrationsResource, c.ns, name, opts), &v1.VirtualMachineMigration{})
-
-	return err
-}
-
-// DeleteCollection deletes a collection of objects.
-func (c *FakeVirtualMachineMigrations) DeleteCollection(ctx context.Context, opts metav1.DeleteOptions, listOpts metav1.ListOptions) error {
-	action := testing.NewDeleteCollectionActionWithOptions(virtualmachinemigrationsResource, c.ns, opts, listOpts)
-
-	_, err := c.Fake.Invokes(action, &v1.VirtualMachineMigrationList{})
-	return err
-}
-
-// Patch applies the patch and returns the patched virtualMachineMigration.
-func (c *FakeVirtualMachineMigrations) Patch(ctx context.Context, name string, pt types.PatchType, data []byte, opts metav1.PatchOptions, subresources ...string) (result *v1.VirtualMachineMigration, err error) {
-	emptyResult := &v1.VirtualMachineMigration{}
-	obj, err := c.Fake.
-		Invokes(testing.NewPatchSubresourceActionWithOptions(virtualmachinemigrationsResource, c.ns, name, pt, data, opts, subresources...), emptyResult)
-
-	if obj == nil {
-		return emptyResult, err
-	}
-	return obj.(*v1.VirtualMachineMigration), err
 }

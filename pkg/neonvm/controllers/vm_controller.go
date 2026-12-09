@@ -133,7 +133,7 @@ func (r *VMReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Re
 				log.Error(err, "Failed to update status about adding finalizer to VirtualMachine")
 				return ctrl.Result{}, err
 			}
-			return ctrl.Result{Requeue: true}, nil
+			return ctrl.Result{Requeue: true}, nil //nolint:staticcheck // SA1019: Requeue keeps the rate-limited requeue; RequeueAfter would need a fixed delay
 		}
 	} else {
 		// The object is being deleted
@@ -181,7 +181,7 @@ func (r *VMReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Re
 				log.Error(err, "Failed to set default values for VirtualMachine")
 				return ctrl.Result{}, err
 			}
-			return ctrl.Result{Requeue: true}, nil
+			return ctrl.Result{Requeue: true}, nil //nolint:staticcheck // SA1019: Requeue keeps the rate-limited requeue; RequeueAfter would need a fixed delay
 		}
 	}
 

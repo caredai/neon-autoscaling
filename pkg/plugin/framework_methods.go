@@ -10,7 +10,7 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/kubernetes/pkg/scheduler/framework"
+	"k8s.io/kube-scheduler/framework"
 
 	"github.com/neondatabase/autoscaling/pkg/plugin/metrics"
 	"github.com/neondatabase/autoscaling/pkg/plugin/reconcile"
@@ -78,9 +78,9 @@ func (e *AutoscaleEnforcer) checkSchedulerName(logger *zap.Logger, pod *corev1.P
 // PostFilter implements framework.PostFilterPlugin.
 func (e *AutoscaleEnforcer) PostFilter(
 	ctx context.Context,
-	state *framework.CycleState,
+	state framework.CycleState,
 	pod *corev1.Pod,
-	filteredNodeStatusMap framework.NodeToStatusMap,
+	filteredNodeStatusMap framework.NodeToStatusReader,
 ) (_ *framework.PostFilterResult, status *framework.Status) {
 	ignored := e.state.config.ignoredNamespace(pod.Namespace)
 
@@ -103,9 +103,9 @@ func (e *AutoscaleEnforcer) PostFilter(
 // Filter implements framework.FilterPlugin.
 func (e *AutoscaleEnforcer) Filter(
 	ctx context.Context,
-	_state *framework.CycleState,
+	_state framework.CycleState,
 	pod *corev1.Pod,
-	nodeInfo *framework.NodeInfo,
+	nodeInfo framework.NodeInfo,
 ) (status *framework.Status) {
 	ignored := e.state.config.ignoredNamespace(pod.Namespace)
 
@@ -140,9 +140,9 @@ func (e *AutoscaleEnforcer) Filter(
 
 	// precreate a map for the pods that are proposed to exist on this node, so that we're not doing
 	// this with the lock acquired.
-	proposedPods := make(map[types.UID]*framework.PodInfo)
-	for _, p := range nodeInfo.Pods {
-		proposedPods[p.Pod.UID] = p
+	proposedPods := make(map[types.UID]framework.PodInfo)
+	for _, p := range nodeInfo.GetPods() {
+		proposedPods[p.GetPod().UID] = p
 	}
 
 	e.state.mu.Lock()
@@ -173,7 +173,7 @@ func (e *AutoscaleEnforcer) filterCheck(
 	oldNode *state.Node,
 	tmpNode *state.Node,
 	filterPod state.Pod,
-	otherPods map[types.UID]*framework.PodInfo,
+	otherPods map[types.UID]framework.PodInfo,
 ) (ok bool) {
 	type podInfo struct {
 		Namespace string
@@ -210,18 +210,19 @@ func (e *AutoscaleEnforcer) filterCheck(
 	// all that remains in otherPods is the pods that were not removed from iterating through
 	// tmpNode's pods.
 	var proposedNotInLocalState []podInfo
-	for _, p := range otherPods {
+	for _, pi := range otherPods {
+		p := pi.GetPod()
 		proposedNotInLocalState = append(proposedNotInLocalState, podInfo{
-			Namespace: p.Pod.Namespace,
-			Name:      p.Pod.Name,
-			UID:       p.Pod.UID,
+			Namespace: p.Namespace,
+			Name:      p.Name,
+			UID:       p.UID,
 		})
 
-		pod, err := state.PodStateFromK8sObj(p.Pod)
+		pod, err := state.PodStateFromK8sObj(p)
 		if err != nil {
 			logger.Error(
 				"Ignoring extra Pod in Filter stage because extracting custom state failed",
-				reconcile.ObjectMetaLogField("Pod", p.Pod),
+				reconcile.ObjectMetaLogField("Pod", p),
 				zap.Error(err),
 			)
 			continue
@@ -278,10 +279,12 @@ func (e *AutoscaleEnforcer) filterCheck(
 // Score implements framework.ScorePlugin.
 func (e *AutoscaleEnforcer) Score(
 	ctx context.Context,
-	_state *framework.CycleState,
+	_state framework.CycleState,
 	pod *corev1.Pod,
-	nodeName string,
+	nodeInfo framework.NodeInfo,
 ) (_ int64, status *framework.Status) {
+	nodeName := nodeInfo.Node().Name
+
 	ignored := e.state.config.ignoredNamespace(pod.Namespace)
 
 	e.metrics.IncMethodCall("Score", pod, ignored)
@@ -297,14 +300,14 @@ func (e *AutoscaleEnforcer) Score(
 	logger.Info("Handling Score request", logFieldForNodeName(nodeName))
 
 	if status := e.checkSchedulerName(logger, pod); status != nil {
-		return framework.MinNodeScore, status
+		return framework.MinScore, status
 	}
 
 	podState, err := state.PodStateFromK8sObj(pod)
 	if err != nil {
 		msg := "Error extracting local information for Pod"
 		logger.Error(msg, zap.Error(err))
-		return framework.MinNodeScore, framework.NewStatus(
+		return framework.MinScore, framework.NewStatus(
 			framework.UnschedulableAndUnresolvable,
 			fmt.Sprintf("%s: %s", msg, err.Error()),
 		)
@@ -318,7 +321,7 @@ func (e *AutoscaleEnforcer) Score(
 		msg := "Node not found in local state"
 		logger.Error(msg)
 		status := framework.NewStatus(framework.Error, msg)
-		return framework.MinNodeScore, status
+		return framework.MinScore, status
 	}
 
 	var score int64
@@ -328,7 +331,7 @@ func (e *AutoscaleEnforcer) Score(
 
 		overBudget := tmp.OverBudget()
 		if overBudget {
-			score = framework.MinNodeScore
+			score = framework.MinScore
 			logger.Warn(
 				"No room for Pod on Node, giving minimum score (typically handled by Filter instead)",
 				zap.Int64("Score", score),
@@ -340,8 +343,8 @@ func (e *AutoscaleEnforcer) Score(
 			memScore := calculateScore(cfg, tmp.Mem.Reserved, tmp.Mem.Total, e.state.maxNodeMem)
 			scoreFraction := min(cpuScore, memScore)
 
-			scoreLen := framework.MaxNodeScore - framework.MinNodeScore
-			score = framework.MinNodeScore + int64(float64(scoreLen)*scoreFraction)
+			scoreLen := framework.MaxScore - framework.MinScore
+			score = framework.MinScore + int64(float64(scoreLen)*scoreFraction)
 
 			logger.Info(
 				"Scored Pod placement for Node",
@@ -387,12 +390,12 @@ func calculateScore[T floatable](
 }
 
 // NormalizeScore weights scores uniformly in the range [minScore, trueScore], where
-// minScore is framework.MinNodeScore + 1.
+// minScore is framework.MinScore + 1.
 //
 // NormalizeScore implements framework.ScoreExtensions.
 func (e *AutoscaleEnforcer) NormalizeScore(
 	ctx context.Context,
-	state *framework.CycleState,
+	state framework.CycleState,
 	pod *corev1.Pod,
 	scores framework.NodeScoreList,
 ) (status *framework.Status) {
@@ -429,10 +432,10 @@ func (e *AutoscaleEnforcer) NormalizeScore(
 			continue
 		}
 
-		// This is different from framework.MinNodeScore. We use framework.MinNodeScore
+		// This is different from framework.MinScore. We use framework.MinScore
 		// to indicate that a pod should not be placed on a node. The lowest
-		// actual score we assign a node is thus framework.MinNodeScore + 1
-		minScore := framework.MinNodeScore + 1
+		// actual score we assign a node is thus framework.MinScore + 1
+		minScore := framework.MinScore + 1
 
 		// We want to pick a score in the range [minScore, score], so use score + 1 - minScore, as
 		// rand.Intn picks a number in the *half open* range [0, n).
@@ -467,7 +470,7 @@ func (e *AutoscaleEnforcer) ScoreExtensions() framework.ScoreExtensions {
 // Reserve implements framework.ReservePlugin.
 func (e *AutoscaleEnforcer) Reserve(
 	ctx context.Context,
-	_state *framework.CycleState,
+	_state framework.CycleState,
 	pod *corev1.Pod,
 	nodeName string,
 ) (status *framework.Status) {
@@ -555,7 +558,7 @@ func (e *AutoscaleEnforcer) Reserve(
 // Unreserve implements framework.ReservePlugin.
 func (e *AutoscaleEnforcer) Unreserve(
 	ctx context.Context,
-	_state *framework.CycleState,
+	_state framework.CycleState,
 	pod *corev1.Pod,
 	nodeName string,
 ) {

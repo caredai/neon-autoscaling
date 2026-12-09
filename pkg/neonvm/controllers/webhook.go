@@ -11,7 +11,6 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/log"
-	"sigs.k8s.io/controller-runtime/pkg/webhook"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -22,13 +21,29 @@ import (
 	"github.com/neondatabase/autoscaling/pkg/util/stack"
 )
 
+// objectValidator is the validation that VirtualMachine and
+// VirtualMachineMigration implement themselves; VMWebhook and
+// VMMigrationWebhook wrap it (controller-runtime v0.20 dropped the
+// webhook.Validator interface it used to satisfy).
+type objectValidator interface {
+	runtime.Object
+	ValidateCreate() (admission.Warnings, error)
+	ValidateUpdate(old runtime.Object) (admission.Warnings, error)
+	ValidateDelete() (admission.Warnings, error)
+}
+
+var (
+	_ objectValidator = (*vmv1.VirtualMachine)(nil)
+	_ objectValidator = (*vmv1.VirtualMachineMigration)(nil)
+)
+
 func validateUpdate(
 	ctx context.Context,
 	cfg *ReconcilerConfig,
 	recorder record.EventRecorder,
 	oldObj runtime.Object,
 	newObj interface {
-		webhook.Validator
+		objectValidator
 		metav1.Object
 	},
 ) (admission.Warnings, error) {
@@ -72,39 +87,34 @@ type VMWebhook struct {
 }
 
 func (w *VMWebhook) SetupWithManager(mgr ctrl.Manager) error {
-	return ctrl.NewWebhookManagedBy(mgr).
-		For(&vmv1.VirtualMachine{}).
+	return ctrl.NewWebhookManagedBy(mgr, &vmv1.VirtualMachine{}).
 		WithDefaulter(w).
 		WithValidator(w).
 		Complete()
 }
 
-var _ webhook.CustomDefaulter = (*VMWebhook)(nil)
+var _ admission.Defaulter[*vmv1.VirtualMachine] = (*VMWebhook)(nil)
 
-// Default implements webhook.CustomDefaulter
-func (w *VMWebhook) Default(ctx context.Context, obj runtime.Object) error {
-	vm := obj.(*vmv1.VirtualMachine)
+// Default implements admission.Defaulter
+func (w *VMWebhook) Default(ctx context.Context, vm *vmv1.VirtualMachine) error {
 	vm.Default()
 	return nil
 }
 
-var _ webhook.CustomValidator = (*VMWebhook)(nil)
+var _ admission.Validator[*vmv1.VirtualMachine] = (*VMWebhook)(nil)
 
-// ValidateCreate implements webhook.CustomValidator
-func (w *VMWebhook) ValidateCreate(ctx context.Context, obj runtime.Object) (admission.Warnings, error) {
-	vm := obj.(*vmv1.VirtualMachine)
+// ValidateCreate implements admission.Validator
+func (w *VMWebhook) ValidateCreate(ctx context.Context, vm *vmv1.VirtualMachine) (admission.Warnings, error) {
 	return vm.ValidateCreate()
 }
 
-// ValidateUpdate implements webhook.CustomValidator
-func (w *VMWebhook) ValidateUpdate(ctx context.Context, oldObj, newObj runtime.Object) (admission.Warnings, error) {
-	newVM := newObj.(*vmv1.VirtualMachine)
-	return validateUpdate(ctx, w.Config, w.Recorder, oldObj, newVM)
+// ValidateUpdate implements admission.Validator
+func (w *VMWebhook) ValidateUpdate(ctx context.Context, oldVM, newVM *vmv1.VirtualMachine) (admission.Warnings, error) {
+	return validateUpdate(ctx, w.Config, w.Recorder, oldVM, newVM)
 }
 
-// ValidateDelete implements webhook.CustomValidator
-func (w *VMWebhook) ValidateDelete(ctx context.Context, obj runtime.Object) (admission.Warnings, error) {
-	vm := obj.(*vmv1.VirtualMachine)
+// ValidateDelete implements admission.Validator
+func (w *VMWebhook) ValidateDelete(ctx context.Context, vm *vmv1.VirtualMachine) (admission.Warnings, error) {
 	return vm.ValidateDelete()
 }
 
@@ -114,38 +124,33 @@ type VMMigrationWebhook struct {
 }
 
 func (w *VMMigrationWebhook) SetupWithManager(mgr ctrl.Manager) error {
-	return ctrl.NewWebhookManagedBy(mgr).
-		For(&vmv1.VirtualMachineMigration{}).
+	return ctrl.NewWebhookManagedBy(mgr, &vmv1.VirtualMachineMigration{}).
 		WithDefaulter(w).
 		WithValidator(w).
 		Complete()
 }
 
-var _ webhook.CustomDefaulter = (*VMWebhook)(nil)
+var _ admission.Defaulter[*vmv1.VirtualMachineMigration] = (*VMMigrationWebhook)(nil)
 
-// Default implements webhook.CustomDefaulter
-func (w *VMMigrationWebhook) Default(ctx context.Context, obj runtime.Object) error {
-	vmm := obj.(*vmv1.VirtualMachineMigration)
+// Default implements admission.Defaulter
+func (w *VMMigrationWebhook) Default(ctx context.Context, vmm *vmv1.VirtualMachineMigration) error {
 	vmm.Default()
 	return nil
 }
 
-var _ webhook.CustomValidator = (*VMWebhook)(nil)
+var _ admission.Validator[*vmv1.VirtualMachineMigration] = (*VMMigrationWebhook)(nil)
 
-// ValidateCreate implements webhook.CustomValidator
-func (w *VMMigrationWebhook) ValidateCreate(ctx context.Context, obj runtime.Object) (admission.Warnings, error) {
-	vmm := obj.(*vmv1.VirtualMachineMigration)
+// ValidateCreate implements admission.Validator
+func (w *VMMigrationWebhook) ValidateCreate(ctx context.Context, vmm *vmv1.VirtualMachineMigration) (admission.Warnings, error) {
 	return vmm.ValidateCreate()
 }
 
-// ValidateUpdate implements webhook.CustomValidator
-func (w *VMMigrationWebhook) ValidateUpdate(ctx context.Context, oldObj, newObj runtime.Object) (admission.Warnings, error) {
-	newVMM := newObj.(*vmv1.VirtualMachineMigration)
-	return validateUpdate(ctx, w.Config, w.Recorder, oldObj, newVMM)
+// ValidateUpdate implements admission.Validator
+func (w *VMMigrationWebhook) ValidateUpdate(ctx context.Context, oldVMM, newVMM *vmv1.VirtualMachineMigration) (admission.Warnings, error) {
+	return validateUpdate(ctx, w.Config, w.Recorder, oldVMM, newVMM)
 }
 
-// ValidateDelete implements webhook.CustomValidator
-func (w *VMMigrationWebhook) ValidateDelete(ctx context.Context, obj runtime.Object) (admission.Warnings, error) {
-	vmm := obj.(*vmv1.VirtualMachineMigration)
+// ValidateDelete implements admission.Validator
+func (w *VMMigrationWebhook) ValidateDelete(ctx context.Context, vmm *vmv1.VirtualMachineMigration) (admission.Warnings, error) {
 	return vmm.ValidateDelete()
 }

@@ -22,7 +22,6 @@ import (
 	"reflect"
 	"slices"
 
-	"sigs.k8s.io/controller-runtime/pkg/webhook"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	"k8s.io/apimachinery/pkg/runtime"
@@ -30,9 +29,7 @@ import (
 
 //+kubebuilder:webhook:path=/mutate-vm-neon-tech-v1-virtualmachine,mutating=true,failurePolicy=fail,sideEffects=None,groups=vm.neon.tech,resources=virtualmachines,verbs=create;update,versions=v1,name=mvirtualmachine.kb.io,admissionReviewVersions=v1
 
-var _ webhook.Defaulter = &VirtualMachine{}
-
-// Default implements webhook.Defaulter
+// Default sets defaults; the controller's webhook calls it
 //
 // The controller wraps this logic so it can inject extra control in the webhook.
 func (r *VirtualMachine) Default() {
@@ -41,9 +38,7 @@ func (r *VirtualMachine) Default() {
 
 //+kubebuilder:webhook:path=/validate-vm-neon-tech-v1-virtualmachine,mutating=false,failurePolicy=fail,sideEffects=None,groups=vm.neon.tech,resources=virtualmachines,verbs=create;update,versions=v1,name=vvirtualmachine.kb.io,admissionReviewVersions=v1
 
-var _ webhook.Validator = &VirtualMachine{}
-
-// ValidateCreate implements webhook.Validator
+// ValidateCreate is called by the controller's webhook
 //
 // The controller wraps this logic so it can inject extra control.
 func (r *VirtualMachine) ValidateCreate() (admission.Warnings, error) {
@@ -106,7 +101,7 @@ func (r *VirtualMachine) ValidateCreate() (admission.Warnings, error) {
 	return nil, nil
 }
 
-// ValidateUpdate implements webhook.Validator
+// ValidateUpdate is called by the controller's webhook
 //
 // The controller wraps this logic so it can inject extra control.
 func (r *VirtualMachine) ValidateUpdate(old runtime.Object) (admission.Warnings, error) {
@@ -185,7 +180,7 @@ func (r *VirtualMachine) ValidateUpdate(old runtime.Object) (admission.Warnings,
 	return nil, nil
 }
 
-// ValidateDelete implements webhook.Validator
+// ValidateDelete is called by the controller's webhook
 //
 // The controller wraps this logic so it can inject extra control in the webhook.
 func (r *VirtualMachine) ValidateDelete() (admission.Warnings, error) {

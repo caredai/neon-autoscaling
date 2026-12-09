@@ -18,10 +18,10 @@ limitations under the License.
 package v1
 
 import (
-	v1 "github.com/neondatabase/autoscaling/neonvm/apis/neonvm/v1"
-	"k8s.io/apimachinery/pkg/labels"
-	"k8s.io/client-go/listers"
-	"k8s.io/client-go/tools/cache"
+	neonvmv1 "github.com/neondatabase/autoscaling/neonvm/apis/neonvm/v1"
+	labels "k8s.io/apimachinery/pkg/labels"
+	listers "k8s.io/client-go/listers"
+	cache "k8s.io/client-go/tools/cache"
 )
 
 // IPPoolLister helps list IPPools.
@@ -29,7 +29,7 @@ import (
 type IPPoolLister interface {
 	// List lists all IPPools in the indexer.
 	// Objects returned here must be treated as read-only.
-	List(selector labels.Selector) (ret []*v1.IPPool, err error)
+	List(selector labels.Selector) (ret []*neonvmv1.IPPool, err error)
 	// IPPools returns an object that can list and get IPPools.
 	IPPools(namespace string) IPPoolNamespaceLister
 	IPPoolListerExpansion
@@ -37,17 +37,17 @@ type IPPoolLister interface {
 
 // iPPoolLister implements the IPPoolLister interface.
 type iPPoolLister struct {
-	listers.ResourceIndexer[*v1.IPPool]
+	listers.ResourceIndexer[*neonvmv1.IPPool]
 }
 
 // NewIPPoolLister returns a new IPPoolLister.
 func NewIPPoolLister(indexer cache.Indexer) IPPoolLister {
-	return &iPPoolLister{listers.New[*v1.IPPool](indexer, v1.Resource("ippool"))}
+	return &iPPoolLister{listers.New[*neonvmv1.IPPool](indexer, neonvmv1.Resource("ippool"))}
 }
 
 // IPPools returns an object that can list and get IPPools.
 func (s *iPPoolLister) IPPools(namespace string) IPPoolNamespaceLister {
-	return iPPoolNamespaceLister{listers.NewNamespaced[*v1.IPPool](s.ResourceIndexer, namespace)}
+	return iPPoolNamespaceLister{listers.NewNamespaced[*neonvmv1.IPPool](s.ResourceIndexer, namespace)}
 }
 
 // IPPoolNamespaceLister helps list and get IPPools.
@@ -55,15 +55,15 @@ func (s *iPPoolLister) IPPools(namespace string) IPPoolNamespaceLister {
 type IPPoolNamespaceLister interface {
 	// List lists all IPPools in the indexer for a given namespace.
 	// Objects returned here must be treated as read-only.
-	List(selector labels.Selector) (ret []*v1.IPPool, err error)
+	List(selector labels.Selector) (ret []*neonvmv1.IPPool, err error)
 	// Get retrieves the IPPool from the indexer for a given namespace and name.
 	// Objects returned here must be treated as read-only.
-	Get(name string) (*v1.IPPool, error)
+	Get(name string) (*neonvmv1.IPPool, error)
 	IPPoolNamespaceListerExpansion
 }
 
 // iPPoolNamespaceLister implements the IPPoolNamespaceLister
 // interface.
 type iPPoolNamespaceLister struct {
-	listers.ResourceIndexer[*v1.IPPool]
+	listers.ResourceIndexer[*neonvmv1.IPPool]
 }

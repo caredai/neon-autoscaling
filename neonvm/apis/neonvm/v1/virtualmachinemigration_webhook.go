@@ -20,7 +20,6 @@ import (
 	"fmt"
 	"reflect"
 
-	"sigs.k8s.io/controller-runtime/pkg/webhook"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	"k8s.io/apimachinery/pkg/runtime"
@@ -28,9 +27,7 @@ import (
 
 //+kubebuilder:webhook:path=/mutate-vm-neon-tech-v1-virtualmachinemigration,mutating=true,failurePolicy=fail,sideEffects=None,groups=vm.neon.tech,resources=virtualmachinemigrations,verbs=create;update,versions=v1,name=mvirtualmachinemigration.kb.io,admissionReviewVersions=v1
 
-var _ webhook.Defaulter = &VirtualMachineMigration{}
-
-// Default implements webhook.Defaulter
+// Default sets defaults; the controller's webhook calls it
 //
 // The controller wraps this logic so it can inject extra control in the webhook.
 func (r *VirtualMachineMigration) Default() {
@@ -39,16 +36,14 @@ func (r *VirtualMachineMigration) Default() {
 
 //+kubebuilder:webhook:path=/validate-vm-neon-tech-v1-virtualmachinemigration,mutating=false,failurePolicy=fail,sideEffects=None,groups=vm.neon.tech,resources=virtualmachinemigrations,verbs=create;update,versions=v1,name=vvirtualmachinemigration.kb.io,admissionReviewVersions=v1
 
-var _ webhook.Validator = &VirtualMachineMigration{}
-
-// ValidateCreate implements webhook.Validator
+// ValidateCreate is called by the controller's webhook
 //
 // The controller wraps this logic so it can inject extra control in the webhook.
 func (r *VirtualMachineMigration) ValidateCreate() (admission.Warnings, error) {
 	return nil, nil
 }
 
-// ValidateUpdate implements webhook.Validator
+// ValidateUpdate is called by the controller's webhook
 //
 // The controller wraps this logic so it can inject extra control in the webhook.
 func (r *VirtualMachineMigration) ValidateUpdate(old runtime.Object) (admission.Warnings, error) {
@@ -59,7 +54,7 @@ func (r *VirtualMachineMigration) ValidateUpdate(old runtime.Object) (admission.
 	return nil, nil
 }
 
-// ValidateDelete implements webhook.Validator
+// ValidateDelete is called by the controller's webhook
 //
 // The controller wraps this logic so it can inject extra control in the webhook.
 func (r *VirtualMachineMigration) ValidateDelete() (admission.Warnings, error) {

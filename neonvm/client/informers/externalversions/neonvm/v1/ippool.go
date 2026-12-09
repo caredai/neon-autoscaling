@@ -18,25 +18,54 @@ limitations under the License.
 package v1
 
 import (
-	"context"
+	context "context"
 	time "time"
 
-	neonvmv1 "github.com/neondatabase/autoscaling/neonvm/apis/neonvm/v1"
+	apisneonvmv1 "github.com/neondatabase/autoscaling/neonvm/apis/neonvm/v1"
 	versioned "github.com/neondatabase/autoscaling/neonvm/client/clientset/versioned"
 	internalinterfaces "github.com/neondatabase/autoscaling/neonvm/client/informers/externalversions/internalinterfaces"
-	v1 "github.com/neondatabase/autoscaling/neonvm/client/listers/neonvm/v1"
+	neonvmv1 "github.com/neondatabase/autoscaling/neonvm/client/listers/neonvm/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	runtime "k8s.io/apimachinery/pkg/runtime"
+	schema "k8s.io/apimachinery/pkg/runtime/schema"
 	watch "k8s.io/apimachinery/pkg/watch"
 	cache "k8s.io/client-go/tools/cache"
 )
 
 // IPPoolInformer provides access to a shared informer and lister for
-// IPPools.
+// IPPools. Prefer using the type-safe variant (see [TypedIPPoolInformer]).
 type IPPoolInformer interface {
 	Informer() cache.SharedIndexInformer
-	Lister() v1.IPPoolLister
+	Lister() neonvmv1.IPPoolLister
 }
+
+// TypedIPPoolInformer provides access to a shared informer and lister for
+// IPPools, including the type-safe TypedInformer variant.
+// It is a superset of IPPoolInformer.
+type TypedIPPoolInformer interface {
+	Informer() cache.SharedIndexInformer
+	TypedInformer() IPPoolIndexInformer
+	Lister() neonvmv1.IPPoolLister
+}
+
+// IPPoolIndexInformer is a wrapper around the underlying [cache.SharedIndexInformer]
+// with type-safe variants of several methods.
+type IPPoolIndexInformer cache.TypedSharedIndexInformer[*apisneonvmv1.IPPool]
+
+// IPPoolHandlerFuncs is a specialization of [cache.TypedResourceEventHandlerFuncs] for IPPool.
+type IPPoolHandlerFuncs = cache.TypedResourceEventHandlerFuncs[*apisneonvmv1.IPPool]
+
+// IPPoolDetailedHandlerFuncs is a specialization of [cache.TypedResourceEventHandlerDetailedFuncs] for IPPool.
+type IPPoolDetailedHandlerFuncs = cache.TypedResourceEventHandlerDetailedFuncs[*apisneonvmv1.IPPool]
+
+// IPPoolFilteringHandler is a specialization of [cache.TypedFilteringResourceEventHandler] for IPPool.
+type IPPoolFilteringHandler = cache.TypedFilteringResourceEventHandler[*apisneonvmv1.IPPool]
+
+// IPPoolIndexers is a specialization of [cache.TypedIndexers] for IPPool.
+type IPPoolIndexers = cache.TypedIndexers[*apisneonvmv1.IPPool]
+
+// DeletedIPPool is a specialization of [cache.DeletedObject] for IPPool.
+type DeletedIPPool = cache.DeletedObject[*apisneonvmv1.IPPool]
 
 type iPPoolInformer struct {
 	factory          internalinterfaces.SharedInformerFactory
@@ -47,43 +76,132 @@ type iPPoolInformer struct {
 // NewIPPoolInformer constructs a new informer for IPPool type.
 // Always prefer using an informer factory to get a shared informer instead of getting an independent
 // one. This reduces memory footprint and number of connections to the server.
+// If you really need an independent one, prefer using the type-safe variant (see [NewTypedIPPoolInformer]).
 func NewIPPoolInformer(client versioned.Interface, namespace string, resyncPeriod time.Duration, indexers cache.Indexers) cache.SharedIndexInformer {
-	return NewFilteredIPPoolInformer(client, namespace, resyncPeriod, indexers, nil)
+	return NewIPPoolInformerWithOptions(client, namespace, internalinterfaces.InformerOptions{ResyncPeriod: resyncPeriod, Indexers: indexers})
+}
+
+// NewTypedIPPoolInformer constructs a new informer for IPPool type.
+// Always prefer using an informer factory to get a shared informer instead of getting an independent
+// one. This reduces memory footprint and number of connections to the server.
+func NewTypedIPPoolInformer(client versioned.Interface, namespace string, resyncPeriod time.Duration, indexers IPPoolIndexers) IPPoolIndexInformer {
+	return NewTypedIPPoolInformerWithOptions(client, namespace, internalinterfaces.InformerOptions{ResyncPeriod: resyncPeriod, Indexers: cache.TypedIndexersToIndexers(indexers)})
 }
 
 // NewFilteredIPPoolInformer constructs a new informer for IPPool type.
 // Always prefer using an informer factory to get a shared informer instead of getting an independent
 // one. This reduces memory footprint and number of connections to the server.
+// If you really need an independent one, prefer using the type-safe variant (see [NewTypedFilteredIPPoolInformer]).
 func NewFilteredIPPoolInformer(client versioned.Interface, namespace string, resyncPeriod time.Duration, indexers cache.Indexers, tweakListOptions internalinterfaces.TweakListOptionsFunc) cache.SharedIndexInformer {
-	return cache.NewSharedIndexInformer(
-		&cache.ListWatch{
-			ListFunc: func(options metav1.ListOptions) (runtime.Object, error) {
+	return NewTypedIPPoolInformerWithOptions(client, namespace, internalinterfaces.InformerOptions{ResyncPeriod: resyncPeriod, Indexers: indexers, TweakListOptions: tweakListOptions})
+}
+
+// NewTypedFilteredIPPoolInformer constructs a new informer for IPPool type.
+// Always prefer using an informer factory to get a shared informer instead of getting an independent
+// one. This reduces memory footprint and number of connections to the server.
+func NewTypedFilteredIPPoolInformer(client versioned.Interface, namespace string, resyncPeriod time.Duration, indexers IPPoolIndexers, tweakListOptions internalinterfaces.TweakListOptionsFunc) IPPoolIndexInformer {
+	return NewTypedIPPoolInformerWithOptions(client, namespace, internalinterfaces.InformerOptions{ResyncPeriod: resyncPeriod, Indexers: cache.TypedIndexersToIndexers(indexers), TweakListOptions: tweakListOptions})
+}
+
+// NewIPPoolInformerWithOptions constructs a new informer for IPPool type with additional options.
+// Always prefer using an informer factory to get a shared informer instead of getting an independent
+// one. This reduces memory footprint and number of connections to the server.
+// If you really need an independent one, prefer using the type-safe variant (see [NewTypedIPPoolInformerWithOptions]).
+func NewIPPoolInformerWithOptions(client versioned.Interface, namespace string, options internalinterfaces.InformerOptions) cache.SharedIndexInformer {
+	return NewTypedIPPoolInformerWithOptions(client, namespace, options)
+}
+
+// NewTypedIPPoolInformerWithOptions constructs a new informer for IPPool type with additional options.
+// Always prefer using an informer factory to get a shared informer instead of getting an independent
+// one. This reduces memory footprint and number of connections to the server.
+func NewTypedIPPoolInformerWithOptions(client versioned.Interface, namespace string, options internalinterfaces.InformerOptions) IPPoolIndexInformer {
+	gvr := schema.GroupVersionResource{Group: "neonvm", Version: "v1", Resource: "ippools"}
+	identifier := options.InformerName.WithResource(gvr)
+	tweakListOptions := options.TweakListOptions
+	return cache.NewTypedSharedIndexInformer[*apisneonvmv1.IPPool](cache.NewSharedIndexInformerWithOptions(
+		cache.ToListWatcherWithWatchListSemantics(&cache.ListWatch{
+			ListFunc: func(opts metav1.ListOptions) (runtime.Object, error) {
 				if tweakListOptions != nil {
-					tweakListOptions(&options)
+					tweakListOptions(&opts)
 				}
-				return client.NeonvmV1().IPPools(namespace).List(context.TODO(), options)
+				return client.NeonvmV1().IPPools(namespace).List(context.Background(), opts)
 			},
-			WatchFunc: func(options metav1.ListOptions) (watch.Interface, error) {
+			WatchFunc: func(opts metav1.ListOptions) (watch.Interface, error) {
 				if tweakListOptions != nil {
-					tweakListOptions(&options)
+					tweakListOptions(&opts)
 				}
-				return client.NeonvmV1().IPPools(namespace).Watch(context.TODO(), options)
+				return client.NeonvmV1().IPPools(namespace).Watch(context.Background(), opts)
 			},
+			ListWithContextFunc: func(ctx context.Context, opts metav1.ListOptions) (runtime.Object, error) {
+				if tweakListOptions != nil {
+					tweakListOptions(&opts)
+				}
+				return client.NeonvmV1().IPPools(namespace).List(ctx, opts)
+			},
+			WatchFuncWithContext: func(ctx context.Context, opts metav1.ListOptions) (watch.Interface, error) {
+				if tweakListOptions != nil {
+					tweakListOptions(&opts)
+				}
+				return client.NeonvmV1().IPPools(namespace).Watch(ctx, opts)
+			},
+		}, client),
+		&apisneonvmv1.IPPool{},
+		cache.SharedIndexInformerOptions{
+			ResyncPeriod: options.ResyncPeriod,
+			Indexers:     options.Indexers,
+			Identifier:   identifier,
 		},
-		&neonvmv1.IPPool{},
-		resyncPeriod,
-		indexers,
-	)
+	))
 }
 
 func (f *iPPoolInformer) defaultInformer(client versioned.Interface, resyncPeriod time.Duration) cache.SharedIndexInformer {
-	return NewFilteredIPPoolInformer(client, f.namespace, resyncPeriod, cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc}, f.tweakListOptions)
+	return NewTypedIPPoolInformerWithOptions(client, f.namespace, internalinterfaces.InformerOptions{ResyncPeriod: resyncPeriod, Indexers: cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc}, InformerName: f.factory.InformerName(), TweakListOptions: f.tweakListOptions})
 }
 
 func (f *iPPoolInformer) Informer() cache.SharedIndexInformer {
-	return f.factory.InformerFor(&neonvmv1.IPPool{}, f.defaultInformer)
+	return f.TypedInformer()
 }
 
-func (f *iPPoolInformer) Lister() v1.IPPoolLister {
-	return v1.NewIPPoolLister(f.Informer().GetIndexer())
+func (f *iPPoolInformer) TypedInformer() IPPoolIndexInformer {
+	return cache.NewTypedSharedIndexInformer[*apisneonvmv1.IPPool](f.factory.InformerFor(&apisneonvmv1.IPPool{}, f.defaultInformer))
+}
+
+func (f *iPPoolInformer) Lister() neonvmv1.IPPoolLister {
+	return neonvmv1.NewIPPoolLister(f.Informer().GetIndexer())
+}
+
+// ToTypedIPPoolInformer converts an untyped informer into a TypedIPPoolInformer.
+//
+// WARNING: this conversion is only safe if the informer handles objects of type
+// *IPPool. If that is not the case, calling type-safe methods of the returned
+// TypedIPPoolInformer leads to runtime panics. A safer alternative is to pass
+// around a TypedIPPoolInformer instances that was obtained from a
+// SharedInformerFactory.
+func ToTypedIPPoolInformer(informer IPPoolInformer) TypedIPPoolInformer {
+	if informer, ok := informer.(TypedIPPoolInformer); ok {
+		return informer
+	}
+	return &iPPoolTypedInformerAdapter{informer}
+}
+
+type iPPoolTypedInformerAdapter struct {
+	IPPoolInformer
+}
+
+func (a *iPPoolTypedInformerAdapter) TypedInformer() IPPoolIndexInformer {
+	return cache.NewTypedSharedIndexInformer[*apisneonvmv1.IPPool](a.Informer())
+}
+
+// ToIPPoolIndexInformer converts an untyped informer into a IPPoolIndexInformer.
+//
+// WARNING: this conversion is only safe if the informer handles objects of type
+// *IPPool. If that is not the case, calling type-safe methods of the returned
+// IPPoolIndexInformer leads to runtime panics. A safer alternative is to pass
+// around a IPPoolIndexInformer instances that was obtained from a
+// SharedInformerFactory.
+func ToIPPoolIndexInformer(informer cache.SharedIndexInformer) IPPoolIndexInformer {
+	if informer, ok := informer.(IPPoolIndexInformer); ok {
+		return informer
+	}
+	return cache.NewTypedSharedIndexInformer[*apisneonvmv1.IPPool](informer)
 }

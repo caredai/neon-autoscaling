@@ -329,7 +329,7 @@ func certReqSpec(
 	vm *vmv1.VirtualMachine,
 	key crypto.Signer,
 ) (*certv1.CertificateRequest, error) {
-	issuer := cmmeta.ObjectReference{
+	issuer := cmmeta.IssuerReference{
 		Name:  vm.Spec.TLS.CertificateIssuer,
 		Kind:  "ClusterIssuer",
 		Group: certmanager.GroupName,

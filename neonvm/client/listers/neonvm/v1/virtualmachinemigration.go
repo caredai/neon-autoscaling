@@ -18,10 +18,10 @@ limitations under the License.
 package v1
 
 import (
-	v1 "github.com/neondatabase/autoscaling/neonvm/apis/neonvm/v1"
-	"k8s.io/apimachinery/pkg/labels"
-	"k8s.io/client-go/listers"
-	"k8s.io/client-go/tools/cache"
+	neonvmv1 "github.com/neondatabase/autoscaling/neonvm/apis/neonvm/v1"
+	labels "k8s.io/apimachinery/pkg/labels"
+	listers "k8s.io/client-go/listers"
+	cache "k8s.io/client-go/tools/cache"
 )
 
 // VirtualMachineMigrationLister helps list VirtualMachineMigrations.
@@ -29,7 +29,7 @@ import (
 type VirtualMachineMigrationLister interface {
 	// List lists all VirtualMachineMigrations in the indexer.
 	// Objects returned here must be treated as read-only.
-	List(selector labels.Selector) (ret []*v1.VirtualMachineMigration, err error)
+	List(selector labels.Selector) (ret []*neonvmv1.VirtualMachineMigration, err error)
 	// VirtualMachineMigrations returns an object that can list and get VirtualMachineMigrations.
 	VirtualMachineMigrations(namespace string) VirtualMachineMigrationNamespaceLister
 	VirtualMachineMigrationListerExpansion
@@ -37,17 +37,17 @@ type VirtualMachineMigrationLister interface {
 
 // virtualMachineMigrationLister implements the VirtualMachineMigrationLister interface.
 type virtualMachineMigrationLister struct {
-	listers.ResourceIndexer[*v1.VirtualMachineMigration]
+	listers.ResourceIndexer[*neonvmv1.VirtualMachineMigration]
 }
 
 // NewVirtualMachineMigrationLister returns a new VirtualMachineMigrationLister.
 func NewVirtualMachineMigrationLister(indexer cache.Indexer) VirtualMachineMigrationLister {
-	return &virtualMachineMigrationLister{listers.New[*v1.VirtualMachineMigration](indexer, v1.Resource("virtualmachinemigration"))}
+	return &virtualMachineMigrationLister{listers.New[*neonvmv1.VirtualMachineMigration](indexer, neonvmv1.Resource("virtualmachinemigration"))}
 }
 
 // VirtualMachineMigrations returns an object that can list and get VirtualMachineMigrations.
 func (s *virtualMachineMigrationLister) VirtualMachineMigrations(namespace string) VirtualMachineMigrationNamespaceLister {
-	return virtualMachineMigrationNamespaceLister{listers.NewNamespaced[*v1.VirtualMachineMigration](s.ResourceIndexer, namespace)}
+	return virtualMachineMigrationNamespaceLister{listers.NewNamespaced[*neonvmv1.VirtualMachineMigration](s.ResourceIndexer, namespace)}
 }
 
 // VirtualMachineMigrationNamespaceLister helps list and get VirtualMachineMigrations.
@@ -55,15 +55,15 @@ func (s *virtualMachineMigrationLister) VirtualMachineMigrations(namespace strin
 type VirtualMachineMigrationNamespaceLister interface {
 	// List lists all VirtualMachineMigrations in the indexer for a given namespace.
 	// Objects returned here must be treated as read-only.
-	List(selector labels.Selector) (ret []*v1.VirtualMachineMigration, err error)
+	List(selector labels.Selector) (ret []*neonvmv1.VirtualMachineMigration, err error)
 	// Get retrieves the VirtualMachineMigration from the indexer for a given namespace and name.
 	// Objects returned here must be treated as read-only.
-	Get(name string) (*v1.VirtualMachineMigration, error)
+	Get(name string) (*neonvmv1.VirtualMachineMigration, error)
 	VirtualMachineMigrationNamespaceListerExpansion
 }
 
 // virtualMachineMigrationNamespaceLister implements the VirtualMachineMigrationNamespaceLister
 // interface.
 type virtualMachineMigrationNamespaceLister struct {
-	listers.ResourceIndexer[*v1.VirtualMachineMigration]
+	listers.ResourceIndexer[*neonvmv1.VirtualMachineMigration]
 }

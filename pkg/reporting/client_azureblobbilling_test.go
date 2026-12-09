@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"strconv"
 	"testing"
 	"time"
 
@@ -29,7 +30,7 @@ func startAzuriteContainer(version string) (*container, error) {
 		azurite.WithVersion(version),
 	)
 	c, err := gnomock.Start(p, gnomock.WithHealthCheck(func(ctx context.Context, c *gnomock.Container) error {
-		_, err := net.Dial("tcp", fmt.Sprintf("%s:%d", realHostname(c.Host), c.Ports["blob"].Port))
+		_, err := net.Dial("tcp", net.JoinHostPort(realHostname(c.Host), strconv.Itoa(c.Ports["blob"].Port)))
 		return err
 	}), gnomock.WithTimeout(time.Minute))
 	if err != nil {

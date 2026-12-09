@@ -18,7 +18,7 @@ limitations under the License.
 package externalversions
 
 import (
-	"fmt"
+	fmt "fmt"
 
 	v1 "github.com/neondatabase/autoscaling/neonvm/apis/neonvm/v1"
 	schema "k8s.io/apimachinery/pkg/runtime/schema"

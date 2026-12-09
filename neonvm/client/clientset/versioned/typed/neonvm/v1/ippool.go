@@ -18,9 +18,9 @@ limitations under the License.
 package v1
 
 import (
-	"context"
+	context "context"
 
-	v1 "github.com/neondatabase/autoscaling/neonvm/apis/neonvm/v1"
+	neonvmv1 "github.com/neondatabase/autoscaling/neonvm/apis/neonvm/v1"
 	scheme "github.com/neondatabase/autoscaling/neonvm/client/clientset/versioned/scheme"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	types "k8s.io/apimachinery/pkg/types"
@@ -36,31 +36,32 @@ type IPPoolsGetter interface {
 
 // IPPoolInterface has methods to work with IPPool resources.
 type IPPoolInterface interface {
-	Create(ctx context.Context, iPPool *v1.IPPool, opts metav1.CreateOptions) (*v1.IPPool, error)
-	Update(ctx context.Context, iPPool *v1.IPPool, opts metav1.UpdateOptions) (*v1.IPPool, error)
+	Create(ctx context.Context, iPPool *neonvmv1.IPPool, opts metav1.CreateOptions) (*neonvmv1.IPPool, error)
+	Update(ctx context.Context, iPPool *neonvmv1.IPPool, opts metav1.UpdateOptions) (*neonvmv1.IPPool, error)
 	Delete(ctx context.Context, name string, opts metav1.DeleteOptions) error
 	DeleteCollection(ctx context.Context, opts metav1.DeleteOptions, listOpts metav1.ListOptions) error
-	Get(ctx context.Context, name string, opts metav1.GetOptions) (*v1.IPPool, error)
-	List(ctx context.Context, opts metav1.ListOptions) (*v1.IPPoolList, error)
+	Get(ctx context.Context, name string, opts metav1.GetOptions) (*neonvmv1.IPPool, error)
+	List(ctx context.Context, opts metav1.ListOptions) (*neonvmv1.IPPoolList, error)
 	Watch(ctx context.Context, opts metav1.ListOptions) (watch.Interface, error)
-	Patch(ctx context.Context, name string, pt types.PatchType, data []byte, opts metav1.PatchOptions, subresources ...string) (result *v1.IPPool, err error)
+	Patch(ctx context.Context, name string, pt types.PatchType, data []byte, opts metav1.PatchOptions, subresources ...string) (result *neonvmv1.IPPool, err error)
 	IPPoolExpansion
 }
 
 // iPPools implements IPPoolInterface
 type iPPools struct {
-	*gentype.ClientWithList[*v1.IPPool, *v1.IPPoolList]
+	*gentype.ClientWithList[*neonvmv1.IPPool, *neonvmv1.IPPoolList]
 }
 
 // newIPPools returns a IPPools
 func newIPPools(c *NeonvmV1Client, namespace string) *iPPools {
 	return &iPPools{
-		gentype.NewClientWithList[*v1.IPPool, *v1.IPPoolList](
+		gentype.NewClientWithList[*neonvmv1.IPPool, *neonvmv1.IPPoolList](
 			"ippools",
 			c.RESTClient(),
 			scheme.ParameterCodec,
 			namespace,
-			func() *v1.IPPool { return &v1.IPPool{} },
-			func() *v1.IPPoolList { return &v1.IPPoolList{} }),
+			func() *neonvmv1.IPPool { return &neonvmv1.IPPool{} },
+			func() *neonvmv1.IPPoolList { return &neonvmv1.IPPoolList{} },
+		),
 	}
 }

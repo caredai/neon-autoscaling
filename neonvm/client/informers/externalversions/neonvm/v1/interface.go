@@ -24,11 +24,11 @@ import (
 // Interface provides access to all the informers in this group version.
 type Interface interface {
 	// IPPools returns a IPPoolInformer.
-	IPPools() IPPoolInformer
+	IPPools() TypedIPPoolInformer
 	// VirtualMachines returns a VirtualMachineInformer.
-	VirtualMachines() VirtualMachineInformer
+	VirtualMachines() TypedVirtualMachineInformer
 	// VirtualMachineMigrations returns a VirtualMachineMigrationInformer.
-	VirtualMachineMigrations() VirtualMachineMigrationInformer
+	VirtualMachineMigrations() TypedVirtualMachineMigrationInformer
 }
 
 type version struct {
@@ -42,17 +42,17 @@ func New(f internalinterfaces.SharedInformerFactory, namespace string, tweakList
 	return &version{factory: f, namespace: namespace, tweakListOptions: tweakListOptions}
 }
 
-// IPPools returns a IPPoolInformer.
-func (v *version) IPPools() IPPoolInformer {
+// IPPools returns a TypedIPPoolInformer.
+func (v *version) IPPools() TypedIPPoolInformer {
 	return &iPPoolInformer{factory: v.factory, namespace: v.namespace, tweakListOptions: v.tweakListOptions}
 }
 
-// VirtualMachines returns a VirtualMachineInformer.
-func (v *version) VirtualMachines() VirtualMachineInformer {
+// VirtualMachines returns a TypedVirtualMachineInformer.
+func (v *version) VirtualMachines() TypedVirtualMachineInformer {
 	return &virtualMachineInformer{factory: v.factory, namespace: v.namespace, tweakListOptions: v.tweakListOptions}
 }
 
-// VirtualMachineMigrations returns a VirtualMachineMigrationInformer.
-func (v *version) VirtualMachineMigrations() VirtualMachineMigrationInformer {
+// VirtualMachineMigrations returns a TypedVirtualMachineMigrationInformer.
+func (v *version) VirtualMachineMigrations() TypedVirtualMachineMigrationInformer {
 	return &virtualMachineMigrationInformer{factory: v.factory, namespace: v.namespace, tweakListOptions: v.tweakListOptions}
 }

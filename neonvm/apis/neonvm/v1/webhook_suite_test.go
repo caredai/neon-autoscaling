@@ -34,6 +34,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 	"sigs.k8s.io/controller-runtime/pkg/webhook"
+	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	admissionv1beta1 "k8s.io/api/admission/v1beta1"
 	//+kubebuilder:scaffold:imports
@@ -107,7 +108,7 @@ var _ = BeforeSuite(func() {
 	})
 	Expect(err).NotTo(HaveOccurred())
 
-	err = ctrl.NewWebhookManagedBy(mgr).For(&VirtualMachine{}).Complete()
+	err = ctrl.NewWebhookManagedBy(mgr, &VirtualMachine{}).WithDefaulter(testVMWebhook{}).WithValidator(testVMWebhook{}).Complete()
 	Expect(err).NotTo(HaveOccurred())
 
 	//+kubebuilder:scaffold:webhook
@@ -137,3 +138,24 @@ var _ = AfterSuite(func() {
 	err := testEnv.Stop()
 	Expect(err).NotTo(HaveOccurred())
 })
+
+// testVMWebhook serves VirtualMachine's own defaulting and validation, as
+// the controller's VMWebhook does without its extra controls.
+type testVMWebhook struct{}
+
+func (testVMWebhook) Default(_ context.Context, vm *VirtualMachine) error {
+	vm.Default()
+	return nil
+}
+
+func (testVMWebhook) ValidateCreate(_ context.Context, vm *VirtualMachine) (admission.Warnings, error) {
+	return vm.ValidateCreate()
+}
+
+func (testVMWebhook) ValidateUpdate(_ context.Context, oldVM, newVM *VirtualMachine) (admission.Warnings, error) {
+	return newVM.ValidateUpdate(oldVM)
+}
+
+func (testVMWebhook) ValidateDelete(_ context.Context, vm *VirtualMachine) (admission.Warnings, error) {
+	return vm.ValidateDelete()
+}

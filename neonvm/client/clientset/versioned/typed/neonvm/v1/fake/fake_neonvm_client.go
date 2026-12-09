@@ -28,15 +28,15 @@ type FakeNeonvmV1 struct {
 }
 
 func (c *FakeNeonvmV1) IPPools(namespace string) v1.IPPoolInterface {
-	return &FakeIPPools{c, namespace}
+	return newFakeIPPools(c, namespace)
 }
 
 func (c *FakeNeonvmV1) VirtualMachines(namespace string) v1.VirtualMachineInterface {
-	return &FakeVirtualMachines{c, namespace}
+	return newFakeVirtualMachines(c, namespace)
 }
 
 func (c *FakeNeonvmV1) VirtualMachineMigrations(namespace string) v1.VirtualMachineMigrationInterface {
-	return &FakeVirtualMachineMigrations{c, namespace}
+	return newFakeVirtualMachineMigrations(c, namespace)
 }
 
 // RESTClient returns a RESTClient that is used to communicate

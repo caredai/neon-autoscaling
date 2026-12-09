@@ -651,26 +651,26 @@ $(LOCALBIN):
 KUSTOMIZE ?= $(LOCALBIN)/kustomize
 # Should be the same version kubectl uses.
 # Find sigs.k8s.io/kustomize/kustomize in: https://github.com/kubernetes/kubectl/blob/<version>/go.mod
-KUSTOMIZE_VERSION ?= v5.4.2
+KUSTOMIZE_VERSION ?= v5.8.1
 
 # Match k8s deps minor version from:
 # https://github.com/kubernetes-sigs/controller-tools/blob/<version>/go.mod
-CONTROLLER_TOOLS_VERSION ?= v0.16.5
+CONTROLLER_TOOLS_VERSION ?= v0.23.0
 
 ENVTEST ?= $(LOCALBIN)/setup-envtest
 # ENVTEST_K8S_VERSION refers to the version of kubebuilder assets to be downloaded by envtest binary.
 # List of available versions:
 # https://raw.githubusercontent.com/kubernetes-sigs/controller-tools/master/envtest-releases.yaml
-ENVTEST_K8S_VERSION = 1.31.0
+ENVTEST_K8S_VERSION = 1.37.0
 
 CONTROLLER_GEN ?= $(LOCALBIN)/controller-gen
 
 # Should match the kubernetes minor vesion
-CODE_GENERATOR_VERSION ?= v0.31.7
+CODE_GENERATOR_VERSION ?= v0.37.3
 
 KUTTL ?= $(LOCALBIN)/kuttl
 # If we can, match k8s deps from https://github.com/kudobuilder/kuttl/blob/<version>/go.mod
-KUTTL_VERSION ?= v0.20.0
+KUTTL_VERSION ?= v0.29.0
 ifeq ($(GOARCH), arm64)
     KUTTL_ARCH = arm64
 else ifeq ($(GOARCH), amd64)
@@ -680,7 +680,7 @@ else
 endif
 
 KUBECTL ?= $(LOCALBIN)/kubectl
-KUBECTL_VERSION ?= v1.31.7
+KUBECTL_VERSION ?= v1.37.3
 
 
 YQ ?= $(LOCALBIN)/yq
@@ -689,18 +689,18 @@ YQ_VERSION ?= v4.45.1
 ETCD ?= $(LOCALBIN)/etcd
 
 # Use the same version kubernetes is tested against, see:
-# https://github.com/kubernetes/kubernetes/blob/v1.31.7/build/dependencies.yaml#L65-L67
-ETCD_VERSION ?= v3.5.15
+# https://github.com/kubernetes/kubernetes/blob/v1.37.3/build/dependencies.yaml
+ETCD_VERSION ?= v3.7.0
 
 KIND ?= $(LOCALBIN)/kind
-# https://github.com/kubernetes-sigs/kind/releases/tag/v0.27.0, supports k8s up to 1.32
-KIND_VERSION ?= v0.27.0
+# https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0, supports k8s up to 1.37
+KIND_VERSION ?= v0.33.0
 
 K3D ?= $(LOCALBIN)/k3d
 # Only k8s version is in https://github.com/k3d-io/k3d/blob/<version>/go.mod
 # Doesn't need to exactly match k8s version - k3s image is more effectful.
 # But broadly good to keep up to date.
-K3D_VERSION ?= v5.8.3
+K3D_VERSION ?= v5.9.0
 
 ## Install tools
 KUSTOMIZE_INSTALL_SCRIPT ?= "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh"
