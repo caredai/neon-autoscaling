@@ -413,6 +413,9 @@ func (r *VMReconciler) doReconcile(ctx context.Context, vm *vmv1.VirtualMachine)
 				return err
 			}
 			log.Info("Runner Pod was created", "Pod.Namespace", pod.Namespace, "Pod.Name", pod.Name)
+			// Continue with the pod just created: vmRunner is still the empty object the
+			// failed Get left behind, and patching it fails with "resource name may not be empty".
+			vmRunner = pod
 
 			if !vm.HasRestarted() {
 				d := pod.CreationTimestamp.Sub(vm.CreationTimestamp.Time)

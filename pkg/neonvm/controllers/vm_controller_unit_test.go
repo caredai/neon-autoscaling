@@ -14,6 +14,7 @@ import (
 	"go.uber.org/zap/zapcore"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
@@ -88,6 +89,16 @@ func newTestParams(t *testing.T) *testParams {
 		client: fake.NewClientBuilder().
 			WithScheme(scheme).
 			WithStatusSubresource(&vmv1.VirtualMachine{}).
+			WithInterceptorFuncs(interceptor.Funcs{
+				// The API server refuses a patch without a name ("resource name may not be
+				// empty"); the fake client does not check, so fail the test here.
+				Patch: func(ctx context.Context, c client.WithWatch, obj client.Object, p client.Patch, opts ...client.PatchOption) error {
+					if obj.GetName() == "" {
+						t.Errorf("%T patched without a name", obj)
+					}
+					return c.Patch(ctx, obj, p, opts...)
+				},
+			}).
 			Build(),
 		r:      nil,
 		origVM: nil,

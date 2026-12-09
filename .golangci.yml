@@ -40,6 +40,7 @@ linters:
         - ^k8s\.io/client-go/tools/leaderelection/resourcelock\.ResourceLockConfig$
         - ^k8s\.io/client-go/tools/leaderelection\.(LeaderCallbacks|LeaderElectionConfig)$
         - ^sigs\.k8s\.io/controller-runtime/pkg/client\.Options$
+        - ^sigs\.k8s\.io/controller-runtime/pkg/client/interceptor\.Funcs$
         - ^sigs\.k8s\.io/controller-runtime/pkg/controller\.Options$
         - ^sigs\.k8s\.io/controller-runtime/pkg/controller\.TypedOptions$
         - ^sigs\.k8s\.io/controller-runtime/pkg/envtest\.(Environment|WebhookInstallOptions)$
