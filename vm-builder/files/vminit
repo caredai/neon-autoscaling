@@ -57,6 +57,9 @@ resize2fs /dev/vda
 # networking
 ip link set up dev lo
 ip link set up dev eth0
+if ! grep -q '^127\.0\.0\.1[[:space:]]\+localhost' /etc/hosts 2>/dev/null; then
+    printf '127.0.0.1 localhost\n::1 localhost\n' >> /etc/hosts
+fi
 
 # ssh
 # we use ed25519 keys and -N "" skips setting up a passphrase
