@@ -62,10 +62,9 @@ build: |
   # Which branch to pull from
   ENV BRANCH main
 
-  # Ensures we reclone upon new commits
-  # https://stackoverflow.com/questions/35134713
-  ADD "https://api.github.com/repos/neondatabase/neon/commits/$BRANCH" latest_commit
-
+  # [pigeon] Upstream neondatabase/neon is frozen; skip the unauthenticated
+  # ADD https://api.github.com/... cache-buster, which hits the 60/hr IP rate
+  # limit on shared GitHub Actions runners.
   RUN git clone --depth 1 --branch $BRANCH https://github.com/neondatabase/neon.git
   RUN cargo build --release --manifest-path neon/libs/vm_monitor/Cargo.toml
   # Move binary so we can cargo clean
